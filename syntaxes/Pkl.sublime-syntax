@@ -2,57 +2,41 @@
 ---
 # Syntax: sublimetext.com/docs/syntax.html
 # Documentation: pkl-lang.org/main/current/language-reference/index.html
+# Note: Raw string delimiters (#"..."# and #"""..."""#) are supported up to 10 '#' characters
+# to stay compatible with Sublime Text's modern regex engine (no backreferences or lookbehinds).
 
 name: Pkl
 file_extensions: [pkl, pcf]
 scope: source.pkl
+version: 2
 
 variables:
   digits: '(?:\d[\d_]*\d|\d)'
-  bits: '(?:[0-1][0-1_]*[0-1]|[0-1])'
+  bits: '(?:[01][01_]*[01]|[01])'
   octets: '(?:[0-7][0-7_]*[0-7]|[0-7])'
-  hexa: '(?:[\da-fA-F][\da-fA-F_]*[\da-fA-F]|[\da-fA-F_])'
+  hexa: '(?:[\da-fA-F][\da-fA-F_]*[\da-fA-F]|[\da-fA-F])'
 
-  base_ident: '(?:[\p{L}_$][\p{L}0-9_$]*\b)' # can't start with a number
-  quoted_ident: '(?:`(?:{{base_ident}}\s*)+`)'
+  # Unicode identifier categories and extra code points used by the Pkl 0.33.1 lexer.
+  ident_start_chars: '\p{L}\p{Nl}_$\x{1885}-\x{1886}\x{2118}\x{212E}\x{309B}-\x{309C}'
+  ident_continue: '[{{ident_start_chars}}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\p{Cf}\x{00B7}\x{0387}\x{1369}-\x{1371}\x{19DA}\x{30FB}\x{FF65}\x{0000}-\x{0008}\x{000E}-\x{001B}\x{007F}-\x{009F}]'
+  ident_end: '(?!{{ident_continue}})'
+  base_ident: '(?:[{{ident_start_chars}}]{{ident_continue}}*{{ident_end}})'
+  quoted_ident: '(?:`[^`\r\n]+`)'
   ident: '(?:{{base_ident}}|{{quoted_ident}})'
 
-  # We let pkl do the heavy lifting
-  # import "pkl:base"
-  # import "pkl:reflect" // Requires pkl v 0.26+ it's broken before.
-  #
-  # function getMethods(module_mirror): Set = module_mirror.classes.flatMap((k,v) -> Map(k, v.methods.keys)).fold(Set(), (S, k, v) -> S.add(v)).flatten()
-  # function getProperties(module_mirror): Set = module_mirror.classes.flatMap((k,v) -> Map(k, v.properties.keys)).fold(Set(), (S, k, v) -> S.add(v)).flatten()
-  #
-  # #"(?:\#(reflect.Module(base).typeAliases.keys.join("|")))"#
+  keywords_all: '(?:abstract|amends|as|case|class|const|delete|else|extends|external|false|fixed|for|function|hidden|if|import|in|is|let|local|module|new|null|open|out|outer|override|protected|read|record|super|switch|this|throw|trace|true|typealias|vararg|when)'
+
   pklbase_typealiases: '(?:NonNull|Int8|Int16|Int32|UInt8|UInt16|UInt32|UInt|Comparable|Char|Uri|DurationUnit|DataSizeUnit|Mixin|Charset)'
-
-  # #"(?:\#(bm.classes.filter((k,v)->v.modifiers.contains("external")).keys.join("|")))"#
-  pklbase_type_external:  '(?:Any|Null|Class|TypeAlias|Module|Number|Int|Float|Boolean|String|Regex|Duration|DataSize|Object|Function|Function0|Function1|Function2|Function3|Function4|Function5|Pair|Collection|IntSeq|VarArgs|List|Set|Map|Bytes)'
-  # #"(?:\#(bm.classes.filter((k,v)->v.modifiers.contains("open")).keys.join("|")))"#
-  pklbase_type_open:  '(?:FileOutput|ConvertProperty)'
-  # #"(?:\#(bm.classes.filter((k,v)->v.modifiers.isEmpty).keys.join("|")))"#
-  pklbase_type_other:  '(?:Since|Deprecated|AlsoKnownAs|Unlisted|DocExample|SourceCode|ModuleInfo|ModuleOutput|PcfRenderer|RenderDirective|PcfRenderDirective|JsonRenderer|YamlRenderer|PListRenderer|PropertiesRenderer|Resource|RegexMatch|Dynamic|Listing|Mapping)'
-  # #"(?:\#(bm.classes.filter((k,v)->v.modifiers.contains("abstract")).keys.join("|")))"#
-  pklbase_type_abstract:  '(?:Any|Module|Annotation|ValueRenderer|Number|Object|Typed|Function|Collection|BaseValueRenderer|BytesRenderer)'
+  pklbase_type_external: '(?:Any|Null|Class|TypeAlias|Module|Number|Int|Float|Boolean|String|Regex|Duration|DataSize|Object|Function|Function0|Function1|Function2|Function3|Function4|Function5|Pair|Collection|IntSeq|VarArgs|List|Set|Map|Bytes)'
+  pklbase_type_open: '(?:FileOutput|ConvertProperty)'
+  pklbase_type_other: '(?:Since|Deprecated|AlsoKnownAs|Unlisted|DocExample|SourceCode|ModuleInfo|ModuleOutput|PcfRenderer|RenderDirective|PcfRenderDirective|JsonRenderer|YamlRenderer|PListRenderer|PropertiesRenderer|Resource|RegexMatch|Dynamic|Listing|Mapping)'
+  pklbase_type_abstract: '(?:Any|Module|Annotation|ValueRenderer|Number|Object|Typed|Function|Collection|BaseValueRenderer|BytesRenderer)'
   pklbase_types: '(?:{{pklbase_type_open}}|{{pklbase_type_abstract}}|{{pklbase_type_external}}|{{pklbase_type_other}})'
+  pklbase_all_types: '(?:{{pklbase_types}}|{{pklbase_typealiases}})'
 
-  # #"(?:\#(reflect.Module(base).moduleClass.methods.keys.join("|)")))"#
   pklbase_module_methods: '(?:Regex|Undefined|TODO|Null|Pair|IntSeq|List|Set|Map|Bytes)'
-  # #"(?:\#(getMethods(reflect.Module(base)).join("|")))"#
   pklbase_classes_methods: '(?:getClass|toString|ifNonNull|relativePathTo|renderDocument|renderValue|round|truncate|toInt|toFloat|toFixed|toDuration|toDataSize|isBetween|toRadixString|shl|shr|ushr|and|or|xor|toChar|implies|getOrNull|substring|substringOrNull|repeat|contains|matches|startsWith|endsWith|indexOf|indexOfOrNull|lastIndexOf|lastIndexOfOrNull|take|takeWhile|takeLast|takeLastWhile|drop|dropWhile|dropLast|dropLastWhile|replaceFirst|replaceLast|replaceAll|replaceFirstMapped|replaceLastMapped|replaceAllMapped|replaceRange|toUpperCase|toLowerCase|reverse|trim|trimStart|trimEnd|padStart|padEnd|split|capitalize|decapitalize|toIntOrNull|toFloatOrNull|toBoolean|toBooleanOrNull|findMatchesIn|matchEntire|toUnit|toBinaryUnit|toDecimalUnit|hasProperty|getProperty|getPropertyOrNull|toDynamic|toMap|length|toList|toTyped|isDistinctBy|distinctBy|fold|foldIndexed|join|toSet|containsKey|applyToList|apply|splitOrNull|partition|find|findOrNull|findLast|findLastOrNull|findIndex|findIndexOrNull|findLastIndex|findLastIndexOrNull|count|every|any|filter|filterNonNull|filterIndexed|filterIsInstance|map|mapIndexed|mapNonNull|flatMap|flatMapIndexed|flatten|add|foldBack|reduce|reduceOrNull|groupBy|minBy|minByOrNull|minWith|minWithOrNull|maxBy|maxByOrNull|maxWith|maxWithOrNull|sort|sortBy|sortWith|zip|toListing|step|sublist|sublistOrNull|replace|replaceOrNull|replaceRangeOrNull|intersect|difference|containsValue|put|remove|mapKeys|mapValues|toMapping|decodeToString|encodeToBytes|getOrDefault|mapNonNullIndexed|splitLimit|toBytes)'
-
-  # #"(?:\#(reflect.Module(base).moduleClass.properties.keys.join("|")))"#
-  pklbase_module_properties: '(?:NaN|Infinity)'
-  # #"(?:\#(getProperties(reflect.Module(base)).join("|")))"#
-  pklbase_classes_properties: '(?:simpleName|output|version|since|message|replaceWith|names|subjects|language|prefix|suffix|minPklVersion|value|renderer|text|files|converters|extension|indent|omitNullProperties|useCustomStringDelimiters|before|after|mode|indentWidth|isStream|restrictCharset|uri|base64|md5|sha1|sha256|sha256Int|ns|us|ms|s|min|h|d|b|kb|mb|gb|tb|pb|kib|mib|gib|tib|pib|sign|abs|ceil|floor|isPositive|isFinite|isInfinite|isNaN|isNonZero|inv|isEven|isOdd|length|lastIndex|isEmpty|isBlank|isRegex|base64Decoded|chars|codePoints|pattern|groupCount|start|end|groups|isoString|unit|isBinaryUnit|isDecimalUnit|default|isDistinct|distinct|keys|first|second|key|firstOrNull|rest|restOrNull|last|lastOrNull|single|singleOrNull|minOrNull|max|maxOrNull|step|values|entries|base64DecodedBytes|bytes|convertPropertyTransformers|hex|isBase64|isNotBlank|isNotEmpty|render|size)'
-
-  # import "pkl:math"
-  # #"(?:\#(reflect.Module(math).moduleClass.properties.keys).join("|")))"#
-  pklmath_constant: '(?:minInt|minInt8|minInt16|minInt32|maxInt|maxInt8|maxInt16|maxInt32|maxUInt|maxUInt8|maxUInt16|maxUInt32|minFiniteFloat|maxFiniteFloat|minPositiveFloat|e|pi)'
-
-  # #"(?:\#(reflect.Module(math).moduleClass.methods.keys.join("|")))"#
-  pklmath_functions: '(?:exp|sqrt|cbrt|log|log2|log10|sin|cos|tan|asin|acos|atan|gcd|lcm|isPowerOfTwo|min|max|atan2)'
+  pklbase_all_functions: '(?:{{pklbase_module_methods}}|{{pklbase_classes_methods}})'
 
   duration_unit: '(?:ns|us|ms|s|min|h|d)'
   data_size_unit: '(?:b|kb|kib|mb|mib|gb|gib|tb|tib|pb|pib)'
@@ -61,29 +45,12 @@ contexts:
   main:
     - match: '\A#!.*'
       scope: comment.line.shebang.pkl
-    - include: typealias
-    - include: isPattern
-    - include: asPattern
-    - include: functions
-    - include: lambda-function
-    - include: class-declaration
-    - include: instantiation
-    - include: member-predicate
-    - include: comments
-    - include: strings
-    - include: keyword
-    - include: base-built-ins
-    - include: constants
-    - include: annotation
-    - include: operator
-    - include: punctuation
-    - include: identifiers
-    - include: brackets
+    - include: module-members
 
   comments:
-    - match: ///.*
+    - match: '///.*'
       scope: comment.line.documentation.pkl
-    - match: //.*
+    - match: '//.*'
       scope: comment.line.pkl
     - match: '/\*'
       scope: punctuation.definition.comment.begin.pkl
@@ -95,590 +62,2187 @@ contexts:
     - match: '\*/'
       scope: invalid.illegal.pkl
 
-  escaped-char:
-    - match: '[\\"tnr]'
-      scope: constant.character.escape.pkl
+  module-members:
+    - include: comments
+    - include: annotation
+    - match: 'module{{ident_end}}(?=\s+{{ident}})'
+      scope: keyword.declaration.module.pkl
+      push: module-decl
+    - match: '(?:amends|extends){{ident_end}}'
+      scope: storage.modifier.pkl
+      push: directive-uri
+    - match: 'import(?:\*(?![ \t]*\()|{{ident_end}}(?![ \t]*\*?[ \t]*\())'
+      scope: keyword.import.pkl
+      push: import-decl
+    - match: '(?:abstract|external|open|local|hidden|fixed|const|override|protected){{ident_end}}'
+      scope: storage.modifier.pkl
+    - match: 'class{{ident_end}}'
+      scope: keyword.declaration.class.pkl
+      push: class-decl
+    - match: 'typealias{{ident_end}}'
+      scope: meta.typealias.pkl keyword.declaration.type.pkl
+      push: typealias-decl
+    - match: 'function{{ident_end}}'
+      scope: meta.function.pkl keyword.declaration.function.pkl
+      push: function-decl
+    - match: '{{keywords_all}}{{ident_end}}'
+      scope: invalid.illegal.pkl
+    - match: '{{ident}}'
+      scope: meta.property.pkl variable.other.member.pkl
+      push: property-after-name
+    - match: '[\]\)\}]'
+      scope: invalid.illegal.stray-bracket.pkl
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: ';'
+      scope: punctuation.terminator.pkl
+    - match: '\S'
+      scope: invalid.illegal.pkl
+
+  annotation:
+    - match: '@'
+      scope: punctuation.definition.annotation.pkl
+      push: annotation-body
+
+  annotation-body:
+    - include: comments
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: variable.annotation.pkl
+    - match: '\.'
+      scope: punctuation.accessor.dot.pkl
+    - match: '{{ident}}'
+      scope: variable.annotation.pkl
+      set: annotation-after-name
+    - match: '(?=\S)'
       pop: true
-    - match: 'u\{[\da-fA-F]{1,6}\}'
-      scope: constant.character.escape.unicode.pkl
+
+  annotation-after-name:
+    - include: comments
+    - match: '(?=\{)'
+      set: object-body
+    - match: '(?=\S)'
       pop: true
+
+  module-decl:
+    - include: comments
+    - match: '{{ident}}'
+      scope: entity.name.namespace.pkl
+      set: module-decl-after-name
+    - match: '(?=\S)'
+      pop: true
+
+  module-decl-after-name:
+    - include: comments
+    - match: '\.'
+      scope: punctuation.accessor.dot.pkl
+      set: module-decl
+    - match: '(?:amends|extends){{ident_end}}'
+      scope: storage.modifier.pkl
+      set: directive-uri
+    - match: '(?=\S)'
+      pop: true
+
+  directive-uri:
+    - include: comments
+    - match: '(?=#{0,10}")'
+      set: string-single-line
+    - match: '(?=\S)'
+      pop: true
+
+  import-decl:
+    - include: comments
+    - match: '(?=#{0,10}")'
+      set: [import-after-uri, string-single-line]
+    - match: '(?=\S)'
+      pop: true
+
+  import-after-uri:
+    - include: comments
+    - match: 'as{{ident_end}}'
+      scope: keyword.other.pkl
+      set: import-alias
+    - match: '(?=\S)'
+      pop: true
+
+  import-alias:
+    - include: comments
+    - match: '{{keywords_all}}{{ident_end}}'
+      scope: invalid.illegal.pkl
+      pop: true
+    - match: '{{ident}}'
+      scope: variable.other.pkl
+      pop: true
+    - match: '(?=\S)'
+      pop: true
+
+  class-decl:
+    - include: comments
+    - match: '{{ident}}'
+      scope: entity.name.class.pkl
+      set: class-after-name
+    - match: '(?=\S)'
+      pop: true
+
+  class-after-name:
+    - include: comments
+    - match: '<'
+      scope: punctuation.definition.generic.begin.pkl
+      push: type-parameter-list
+    - match: 'extends{{ident_end}}'
+      scope: storage.modifier.pkl
+      set: [class-after-extends, class-supertype]
+    - match: '\{'
+      scope: punctuation.section.class.begin.pkl
+      set: class-block
+    - match: '(?=\S)'
+      pop: true
+
+  class-supertype:
+    - include: comments
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: storage.type.pkl
+    - match: '\.'
+      scope: punctuation.accessor.dot.pkl
+    - match: '{{ident}}'
+      scope: entity.other.inherited-class.pkl
+      set: class-supertype-generics
+    - match: '(?=\S)'
+      pop: true
+
+  class-supertype-generics:
+    - match: '<'
+      scope: punctuation.definition.generic.begin.pkl
+      set: generic-angles
+    - match: '(?=\S)'
+      pop: true
+
+  class-after-extends:
+    - include: comments
+    - match: '\{'
+      scope: punctuation.section.class.begin.pkl
+      set: class-block
+    - match: '(?=\S)'
+      pop: true
+
+  class-block:
+    - meta_content_scope: meta.class.pkl
+    - match: '\}'
+      scope: punctuation.section.class.end.pkl
+      pop: true
+    - include: class-members
+
+  class-members:
+    - include: comments
+    - include: annotation
+    - match: '(?:abstract|external|open|local|hidden|fixed|const|override|protected){{ident_end}}'
+      scope: storage.modifier.pkl
+    - match: 'function{{ident_end}}'
+      scope: meta.function.pkl keyword.declaration.function.pkl
+      push: function-decl
+    - match: '{{keywords_all}}{{ident_end}}'
+      scope: invalid.illegal.pkl
+    - match: '{{ident}}'
+      scope: meta.property.pkl variable.other.member.pkl
+      push: property-after-name
+    - match: '[\]\)]'
+      scope: invalid.illegal.stray-bracket.pkl
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: ';'
+      scope: punctuation.terminator.pkl
+    - match: '\S'
+      scope: invalid.illegal.pkl
+
+  type-parameter-list:
+    - meta_content_scope: meta.generic.pkl
+    - include: comments
+    - match: '>'
+      scope: punctuation.definition.generic.end.pkl
+      pop: true
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '(?:in|out){{ident_end}}'
+      scope: storage.modifier.pkl
+    - match: '{{ident}}'
+      scope: storage.type.pkl
+    - match: '\S'
+      scope: invalid.illegal.pkl
+
+  typealias-decl:
+    - meta_scope: meta.typealias.pkl
+    - include: comments
+    - match: '{{ident}}'
+      scope: entity.name.type.pkl
+      set: typealias-after-name
+    - match: '(?=\S)'
+      pop: true
+
+  typealias-after-name:
+    - meta_scope: meta.typealias.pkl
+    - include: comments
+    - match: '<'
+      scope: punctuation.definition.generic.begin.pkl
+      push: type-parameter-list
+    - match: '='
+      scope: keyword.operator.assignment.pkl
+      set: [typealias-end, type]
+    - match: '(?=\S)'
+      pop: true
+
+  typealias-end:
+    - meta_content_scope: meta.typealias.pkl
+    - match: ''
+      pop: true
+
+  function-decl:
+    - meta_scope: meta.function.pkl
+    - include: comments
+    - match: '{{ident}}'
+      scope: entity.name.function.pkl
+      set: function-after-name
+    - match: '(?=\S)'
+      pop: true
+
+  function-after-name:
+    - meta_scope: meta.function.pkl
+    - include: comments
+    - match: '<'
+      scope: punctuation.definition.generic.begin.pkl
+      push: type-parameter-list
+    - match: '\('
+      scope: punctuation.section.parens.begin.pkl
+      set: [function-after-params, function-params]
+    - match: '(?=\S)'
+      pop: true
+
+  function-params:
+    - meta_scope: meta.function.pkl
+    - meta_content_scope: meta.function.parameters.pkl
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: true
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '{{keywords_all}}{{ident_end}}'
+      scope: invalid.illegal.pkl
+    - match: '{{ident}}'
+      scope: variable.parameter.pkl
+      push: param-type-opt
+    - match: '(?=\})'
+      pop: true
+    - match: '\S'
+      scope: invalid.illegal.pkl
+
+  param-type-opt:
+    - include: comments
+    - match: ':'
+      scope: punctuation.separator.pkl
+      set: type
+    - match: '(?=\S)'
+      pop: true
+
+  function-after-params:
+    - meta_scope: meta.function.pkl
+    - include: comments
+    - match: ':'
+      scope: punctuation.separator.pkl
+      set: [function-after-return, function-return-type-end, type]
+    - match: '='
+      scope: keyword.operator.assignment.pkl
+      set: [function-body-end, expr]
+    - match: '(?=\S)'
+      pop: true
+
+  function-return-type-end:
+    - meta_content_scope: meta.function.return-type.pkl
+    - match: ''
+      pop: true
+
+  function-after-return:
+    - meta_scope: meta.function.pkl
+    - include: comments
+    - match: '='
+      scope: keyword.operator.assignment.pkl
+      set: [function-body-end, expr]
+    - match: '(?=\S)'
+      pop: true
+
+  function-body-end:
+    - meta_content_scope: meta.function.body.pkl
+    - match: ''
+      pop: true
+
+  property-after-name:
+    - include: comments
+    - match: ':'
+      scope: punctuation.separator.pkl
+      set: [property-after-type, type]
+    - match: '=(?!=)'
+      scope: keyword.operator.assignment.pkl
+      set: expr
+    - match: '(?=\{)'
+      set: [amendment-chain, object-body]
+    - match: '(?=\S)'
+      pop: true
+
+  property-after-type:
+    - include: comments
+    - match: '=(?!=)'
+      scope: keyword.operator.assignment.pkl
+      set: expr
+    - match: '(?=\{)'
+      set: [amendment-chain, object-body]
+    - match: '(?=\S)'
+      pop: true
+
+  amendment-chain:
+    - include: comments
+    - match: '(?=\{)'
+      push: object-body
+    - match: '(?=\S)'
+      pop: true
+
+  # Types
+  type:
+    - include: comments
+    - match: '\*'
+      scope: keyword.operator.pkl
+    - match: '(?=#{0,10}")'
+      set: [type-suffix, type-string-end, string-single-line]
+    - match: '(?=\()'
+      set: [type-suffix, type-paren-dispatch]
+    - match: '(?:unknown|nothing|module|this){{ident_end}}'
+      scope: storage.type.pkl
+      set: type-suffix
+    - match: '{{keywords_all}}{{ident_end}}'
+      scope: invalid.illegal.pkl
+      pop: true
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: storage.type.pkl
+      set: type-after-qualifier
+    - match: '{{pklbase_all_types}}{{ident_end}}'
+      scope: support.type.pkl
+      set: type-suffix
+    - match: '{{ident}}'
+      scope: storage.type.pkl
+      set: type-suffix
+    - match: '(?=[)\]},;=>{])'
+      pop: true
+    - match: '\S'
+      scope: invalid.illegal.pkl
+      pop: true
+
+  type-pop2:
+    - include: comments
+    - match: '\*'
+      scope: keyword.operator.pkl
+    - match: '(?=#{0,10}")'
+      set: [type-suffix-pop2, type-string-end, string-single-line]
+    - match: '(?=\()'
+      set: [type-suffix-pop2, type-paren-dispatch]
+    - match: '(?:unknown|nothing|module|this){{ident_end}}'
+      scope: storage.type.pkl
+      set: type-suffix-pop2
+    - match: '{{keywords_all}}{{ident_end}}'
+      scope: invalid.illegal.pkl
+      pop: 2
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: storage.type.pkl
+      set: type-after-qualifier-pop2
+    - match: '{{pklbase_all_types}}{{ident_end}}'
+      scope: support.type.pkl
+      set: type-suffix-pop2
+    - match: '{{ident}}'
+      scope: storage.type.pkl
+      set: type-suffix-pop2
+    - match: '(?=[)\]},;=>{])'
+      pop: 2
+    - match: '\S'
+      scope: invalid.illegal.pkl
+      pop: 2
+
+  type-paren-dispatch:
+    - match: '(?=\()'
+      branch_point: type-paren
+      branch:
+        - function-type-branch
+        - paren-type-branch
+
+  type-after-qualifier:
+    - include: comments
+    - match: '\.'
+      scope: punctuation.accessor.dot.pkl
+      set: type-qualified-member
+    - match: '(?=\S)'
+      set: type-suffix
+
+  type-after-qualifier-pop2:
+    - include: comments
+    - match: '\.'
+      scope: punctuation.accessor.dot.pkl
+      set: type-qualified-member-pop2
+    - match: '(?=\S)'
+      set: type-suffix-pop2
+
+  type-qualified-member:
+    - include: comments
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: storage.type.pkl
+      set: type-after-qualifier
+    - match: '{{ident}}'
+      scope: storage.type.pkl
+      set: type-suffix
+    - match: '(?=[)\]},;=>{])'
+      pop: true
+    - match: '\S'
+      scope: invalid.illegal.pkl
+      pop: true
+
+  type-qualified-member-pop2:
+    - include: comments
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: storage.type.pkl
+      set: type-after-qualifier-pop2
+    - match: '{{ident}}'
+      scope: storage.type.pkl
+      set: type-suffix-pop2
+    - match: '(?=[)\]},;=>{])'
+      pop: 2
+    - match: '\S'
+      scope: invalid.illegal.pkl
+      pop: 2
+
+  type-string-end:
+    - meta_content_scope: meta.type.string-literal.pkl
+    - match: ''
+      pop: true
+
+  function-type-branch:
+    - meta_scope: meta.type.function.pkl
+    - match: '\('
+      scope: meta.type.function.parameters.pkl punctuation.section.parens.begin.pkl
+      set: [function-type-after-params, function-type-params]
+
+  function-type-params:
+    - meta_scope: meta.type.function.pkl
+    - meta_content_scope: meta.type.function.parameters.pkl
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: true
+    - match: ','
+      scope: punctuation.separator.pkl
+      set: function-type-params-multiline
+    - match: '[\]\};=>{]'
+      scope: invalid.illegal.pkl
+    - match: '(?=\S)'
+      push: type
+    - match: '$'
+      fail: type-paren
+
+  function-type-params-multiline:
+    - meta_scope: meta.type.function.pkl
+    - meta_content_scope: meta.type.function.parameters.pkl
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: true
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '[\]\};=>{]'
+      scope: invalid.illegal.pkl
+    - match: '(?=\S)'
+      push: type
+
+  function-type-after-params:
+    - meta_scope: meta.type.function.pkl
+    - include: comments
+    - match: '->'
+      scope: keyword.operator.pkl
+      set: type-pop2
+    - match: '(?=\S)'
+      fail: type-paren
+    - match: '$'
+      fail: type-paren
+
+  paren-type-branch:
+    - match: '\('
+      scope: punctuation.section.parens.begin.pkl
+      set: paren-type-body
+
+  paren-type-body:
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: 2
+    - match: '[\]\},;=>{]'
+      scope: invalid.illegal.pkl
+    - match: '(?=\S)'
+      push: type
+
+  type-suffix:
+    - include: comments
+    - match: '<'
+      scope: punctuation.definition.generic.begin.pkl
+      push: generic-angles
+    - match: '\?'
+      scope: keyword.operator.nullable.pkl
+    - match: '(?=\()'
+      push: type-constraint
+    - match: '\|'
+      scope: punctuation.separator.sequence.pkl
+      set: type
+    - match: '(?=\S)'
+      pop: true
+
+  type-suffix-pop2:
+    - include: comments
+    - match: '<'
+      scope: punctuation.definition.generic.begin.pkl
+      push: generic-angles
+    - match: '\?'
+      scope: keyword.operator.nullable.pkl
+    - match: '(?=\()'
+      push: type-constraint
+    - match: '\|'
+      scope: punctuation.separator.sequence.pkl
+      set: type-pop2
+    - match: '(?=\S)'
+      pop: 2
+
+  generic-angles:
+    - meta_content_scope: meta.generic.pkl
+    - include: comments
+    - match: '>'
+      scope: punctuation.definition.generic.end.pkl
+      pop: true
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '(?=[)\]};={])'
+      pop: true
+    - match: '(?=\S)'
+      push: type
+
+  type-constraint:
+    - match: '\('
+      scope: punctuation.section.parens.begin.pkl
+      set: type-constraint-body
+
+  type-constraint-body:
+    - meta_content_scope: meta.type.constraint.pkl
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: true
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '(?=[\]};])'
+      pop: true
+    - match: '(?=\S)'
+      push: expr
+
+  # Speculative types inside generic-call branch_point
+  speculative-type:
+    - include: comments
+    - match: '\*'
+      scope: keyword.operator.pkl
+    - match: '(?=#{0,10}")'
+      set: [speculative-type-suffix, type-string-end, string-single-line]
+    - match: '(?=\()'
+      set: [speculative-type-suffix, spec-type-paren-dispatch]
+    - match: '(?:unknown|nothing|module|this){{ident_end}}'
+      scope: storage.type.pkl
+      set: speculative-type-suffix
+    - match: '{{keywords_all}}{{ident_end}}'
+      fail: generic-call
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: storage.type.pkl
+      set: speculative-type-after-qualifier
+    - match: '{{pklbase_all_types}}{{ident_end}}'
+      scope: support.type.pkl
+      set: speculative-type-suffix
+    - match: '{{ident}}'
+      scope: storage.type.pkl
+      set: speculative-type-suffix
+    - match: '(?=\S)'
+      fail: generic-call
+    - match: '$'
+      fail: generic-call
+
+  speculative-type-pop2:
+    - include: comments
+    - match: '\*'
+      scope: keyword.operator.pkl
+    - match: '(?=#{0,10}")'
+      set: [speculative-type-suffix-pop2, type-string-end, string-single-line]
+    - match: '(?=\()'
+      set: [speculative-type-suffix-pop2, spec-type-paren-dispatch]
+    - match: '(?:unknown|nothing|module|this){{ident_end}}'
+      scope: storage.type.pkl
+      set: speculative-type-suffix-pop2
+    - match: '{{keywords_all}}{{ident_end}}'
+      fail: generic-call
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: storage.type.pkl
+      set: speculative-type-after-qualifier-pop2
+    - match: '{{pklbase_all_types}}{{ident_end}}'
+      scope: support.type.pkl
+      set: speculative-type-suffix-pop2
+    - match: '{{ident}}'
+      scope: storage.type.pkl
+      set: speculative-type-suffix-pop2
+    - match: '(?=\S)'
+      fail: generic-call
+    - match: '$'
+      fail: generic-call
+
+  spec-type-paren-dispatch:
+    - match: '(?=\()'
+      branch_point: spec-type-paren
+      branch:
+        - spec-function-type-branch
+        - spec-paren-type-branch
+
+  speculative-type-after-qualifier:
+    - include: comments
+    - match: '\.'
+      scope: punctuation.accessor.dot.pkl
+      set: speculative-type-qualified-member
+    - match: '(?=\S)'
+      set: speculative-type-suffix
+    - match: '$'
+      fail: generic-call
+
+  speculative-type-after-qualifier-pop2:
+    - include: comments
+    - match: '\.'
+      scope: punctuation.accessor.dot.pkl
+      set: speculative-type-qualified-member-pop2
+    - match: '(?=\S)'
+      set: speculative-type-suffix-pop2
+    - match: '$'
+      fail: generic-call
+
+  speculative-type-qualified-member:
+    - include: comments
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: storage.type.pkl
+      set: speculative-type-after-qualifier
+    - match: '{{ident}}'
+      scope: storage.type.pkl
+      set: speculative-type-suffix
+    - match: '(?=\S)'
+      fail: generic-call
+    - match: '$'
+      fail: generic-call
+
+  speculative-type-qualified-member-pop2:
+    - include: comments
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: storage.type.pkl
+      set: speculative-type-after-qualifier-pop2
+    - match: '{{ident}}'
+      scope: storage.type.pkl
+      set: speculative-type-suffix-pop2
+    - match: '(?=\S)'
+      fail: generic-call
+    - match: '$'
+      fail: generic-call
+
+  spec-function-type-branch:
+    - meta_scope: meta.type.function.pkl
+    - match: '\('
+      scope: meta.type.function.parameters.pkl punctuation.section.parens.begin.pkl
+      set: [spec-function-type-after-params, spec-function-type-params]
+
+  spec-function-type-params:
+    - meta_scope: meta.type.function.pkl
+    - meta_content_scope: meta.type.function.parameters.pkl
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: true
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '(?=\S)'
+      push: speculative-type
+    - match: '$'
+      fail: generic-call
+
+  spec-function-type-after-params:
+    - meta_scope: meta.type.function.pkl
+    - include: comments
+    - match: '->'
+      scope: keyword.operator.pkl
+      set: speculative-type-pop2
+    - match: '(?=\S)'
+      fail: spec-type-paren
+    - match: '$'
+      fail: generic-call
+
+  spec-paren-type-branch:
+    - match: '\('
+      scope: punctuation.section.parens.begin.pkl
+      set: spec-paren-type-body
+
+  spec-paren-type-body:
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: 2
+    - match: '(?=\S)'
+      push: speculative-type
+    - match: '$'
+      fail: generic-call
+
+  speculative-type-suffix:
+    - include: comments
+    - match: '<'
+      scope: punctuation.definition.generic.begin.pkl
+      push: speculative-generic-angles
+    - match: '\?'
+      scope: keyword.operator.nullable.pkl
+    - match: '(?=\()'
+      push: type-constraint
+    - match: '\|'
+      scope: punctuation.separator.sequence.pkl
+      set: speculative-type
+    - match: '(?=[>,])'
+      pop: true
+    - match: '(?=\S)'
+      pop: true
+    - match: '$'
+      fail: generic-call
+
+  speculative-type-suffix-pop2:
+    - include: comments
+    - match: '<'
+      scope: punctuation.definition.generic.begin.pkl
+      push: speculative-generic-angles
+    - match: '\?'
+      scope: keyword.operator.nullable.pkl
+    - match: '(?=\()'
+      push: type-constraint
+    - match: '\|'
+      scope: punctuation.separator.sequence.pkl
+      set: speculative-type-pop2
+    - match: '(?=[>,])'
+      pop: 2
+    - match: '(?=\S)'
+      pop: 2
+    - match: '$'
+      fail: generic-call
+
+  speculative-generic-angles:
+    - meta_content_scope: meta.generic.pkl
+    - include: comments
+    - match: '>'
+      scope: punctuation.definition.generic.end.pkl
+      pop: true
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '(?=\S)'
+      push: speculative-type
+    - match: '$'
+      fail: generic-call
+
+  # Expressions
+  expr:
+    - match: ''
+      set: [expr-rest, expr-atom]
+
+  expr-atom:
+    - include: comments
+    - match: '-'
+      scope: keyword.operator.arithmetic.pkl
+    - match: '!(?!=)'
+      scope: keyword.operator.logical.pkl
+    - match: 'if{{ident_end}}'
+      scope: keyword.control.conditional.pkl
+      set: if-expr
+    - match: 'let{{ident_end}}'
+      scope: keyword.pkl
+      set: let-expr
+    - match: '(?:throw|trace){{ident_end}}'
+      scope: keyword.pkl
+      set: expr-atom
+    - match: 'new{{ident_end}}'
+      scope: keyword.pkl
+      set: new-expr
+    - match: '(?:import{{ident_end}}\*?|read{{ident_end}}[?*]?)'
+      scope: keyword.import.pkl
+      set: expr-atom
+    - match: '(?=#{0,10}"""[ \t]*$)'
+      set: string-multi-line
+    - match: '(?=#{0,10}")'
+      set: string-single-line
+    - match: '\b{{digits}}(?:\.{{digits}}(?:[eE][+-]?{{digits}})?|[eE][+-]?{{digits}}){{ident_end}}'
+      scope: constant.numeric.float.pkl
+      set: number-rest
+    - match: '\.{{digits}}(?:[eE][+-]?{{digits}})?{{ident_end}}'
+      scope: constant.numeric.float.pkl
+      set: number-rest
+    - match: '\b0[xX]{{hexa}}{{ident_end}}'
+      scope: constant.numeric.integer.hex.pkl
+      set: number-rest
+    - match: '\b0[bB]{{bits}}{{ident_end}}'
+      scope: constant.numeric.integer.binary.pkl
+      set: number-rest
+    - match: '\b0[oO]{{octets}}{{ident_end}}'
+      scope: constant.numeric.integer.octal.pkl
+      set: number-rest
+    - match: '\b{{digits}}{{ident_end}}'
+      scope: constant.numeric.integer.decimal.pkl
+      set: number-rest
+    - match: '(?:true|false){{ident_end}}'
+      scope: constant.language.boolean.pkl
+      pop: true
+    - match: 'null{{ident_end}}'
+      scope: constant.language.null.pkl
+      pop: true
+    - match: 'NaN{{ident_end}}'
+      scope: constant.language.nan.pkl
+      pop: true
+    - match: 'Infinity{{ident_end}}'
+      scope: constant.language.infinity.pkl
+      pop: true
+    - match: '(?:this|super|outer|module){{ident_end}}'
+      scope: variable.language.pkl
+      pop: true
+    - match: '{{keywords_all}}{{ident_end}}'
+      scope: invalid.illegal.pkl
+      pop: true
+    - match: '(?=\()'
+      set: expr-paren-dispatch
+    - match: '(?={{ident}}[ \t]*<)'
+      set: expr-generic-dispatch
+    - match: '{{pklbase_all_functions}}{{ident_end}}(?=[ \t]*\()'
+      scope: meta.function-call.pkl support.function.pkl
+      set: call-arguments
+    - match: '{{ident}}(?=[ \t]*\()'
+      scope: meta.function-call.pkl variable.function.pkl
+      set: call-arguments
+    - match: '{{ident}}'
+      scope: meta.name.pkl variable.other.pkl
+      pop: true
+    - match: '(?=[)\]},;])'
+      pop: true
+    - match: '\S'
+      scope: invalid.illegal.pkl
+      pop: true
+
+  expr-paren-dispatch:
+    - match: '(?=\()'
+      branch_point: paren-or-lambda
+      branch:
+        - lambda-branch
+        - paren-branch
+
+  expr-generic-dispatch:
+    - match: '(?={{ident}}[ \t]*<)'
+      branch_point: generic-call
+      branch:
+        - generic-call-branch
+        - ordinary-ident-branch
+
+  number-rest:
+    - match: '(\.)({{duration_unit}}){{ident_end}}'
+      captures:
+        1: punctuation.accessor.dot.pkl
+        2: support.type.duration.pkl
+      pop: true
+    - match: '(\.)({{data_size_unit}}){{ident_end}}'
+      captures:
+        1: punctuation.accessor.dot.pkl
+        2: support.type.data_size.pkl
+      pop: true
+    - match: '(?=\S)'
+      pop: true
+
+  generic-call-branch:
+    - meta_scope: meta.function-call.pkl
+    - match: '{{pklbase_all_functions}}{{ident_end}}'
+      scope: support.function.pkl
+      set: generic-call-open
+    - match: '{{ident}}'
+      scope: variable.function.pkl
+      set: generic-call-open
+
+  generic-call-open:
+    - meta_scope: meta.function-call.pkl
+    - match: '<'
+      scope: meta.generic.pkl punctuation.definition.generic.begin.pkl
+      set: [generic-call-after-angles, generic-call-args]
+    - match: '(?=\S)'
+      fail: generic-call
+    - match: '$'
+      fail: generic-call
+
+  generic-call-args:
+    - meta_scope: meta.function-call.pkl
+    - meta_content_scope: meta.generic.pkl
+    - include: comments
+    - match: '>'
+      scope: punctuation.definition.generic.end.pkl
+      pop: true
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '(?=\S)'
+      push: speculative-type
+    - match: '$'
+      fail: generic-call
+
+  generic-call-after-angles:
+    - meta_scope: meta.function-call.pkl
+    - match: '(?=[ \t]*\()'
+      set: call-arguments-pop2
+    - match: '(?=\S)'
+      fail: generic-call
+    - match: '$'
+      fail: generic-call
+
+  ordinary-ident-branch:
+    - match: '{{ident}}'
+      scope: meta.name.pkl variable.other.pkl
+      pop: 2
+
+  call-arguments:
+    - meta_scope: meta.function-call.pkl
+    - match: '\('
+      scope: punctuation.section.parens.begin.pkl
+      set: call-arguments-body
+
+  call-arguments-pop2:
+    - meta_scope: meta.function-call.pkl
+    - match: '\('
+      scope: punctuation.section.parens.begin.pkl
+      set: call-arguments-body-pop2
+
+  call-arguments-body:
+    - meta_scope: meta.function-call.pkl
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: true
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '[\]\};]'
+      scope: invalid.illegal.stray-bracket.pkl
+    - match: '(?=\S)'
+      push: expr
+
+  call-arguments-body-pop2:
+    - meta_scope: meta.function-call.pkl
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: 2
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '[\]\};]'
+      scope: invalid.illegal.stray-bracket.pkl
+    - match: '(?=\S)'
+      push: expr
+
+  lambda-branch:
+    - match: '\('
+      scope: punctuation.section.parens.begin.pkl
+      set: lambda-params
+
+  lambda-params:
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      set: lambda-arrow
+    - match: ','
+      scope: punctuation.separator.pkl
+      set: lambda-params-committed
+    - match: '{{keywords_all}}{{ident_end}}'
+      fail: paren-or-lambda
+    - match: '{{ident}}'
+      scope: variable.parameter.pkl
+      set: lambda-param-after
+    - match: '(?=\S)'
+      fail: paren-or-lambda
+    - match: '$'
+      fail: paren-or-lambda
+
+  lambda-params-committed:
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      set: lambda-arrow
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '{{keywords_all}}{{ident_end}}'
+      fail: paren-or-lambda
+    - match: '{{ident}}'
+      scope: variable.parameter.pkl
+      set: lambda-param-after-committed
+    - match: '(?=\S)'
+      fail: paren-or-lambda
+
+  lambda-param-after:
+    - include: comments
+    - match: ':'
+      scope: punctuation.separator.pkl
+      set: [lambda-param-after-type, type]
+    - match: ','
+      scope: punctuation.separator.pkl
+      set: lambda-params-committed
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      set: lambda-arrow
+    - match: '(?=\S)'
+      fail: paren-or-lambda
+    - match: '$'
+      fail: paren-or-lambda
+
+  lambda-param-after-committed:
+    - include: comments
+    - match: ':'
+      scope: punctuation.separator.pkl
+      set: [lambda-param-after-type, type]
+    - match: ','
+      scope: punctuation.separator.pkl
+      set: lambda-params-committed
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      set: lambda-arrow
+    - match: '(?=\S)'
+      fail: paren-or-lambda
+
+  lambda-param-after-type:
+    - include: comments
+    - match: ','
+      scope: punctuation.separator.pkl
+      set: lambda-params-committed
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      set: lambda-arrow
+    - match: '(?=\S)'
+      fail: paren-or-lambda
+
+  lambda-arrow:
+    - include: comments
+    - match: '->'
+      scope: keyword.operator.pkl
+      set: [expr-rest-pop2, expr-atom]
+    - match: '(?=\S)'
+      fail: paren-or-lambda
+    - match: '$'
+      fail: paren-or-lambda
+
+  paren-branch:
+    - match: '\('
+      scope: punctuation.section.parens.begin.pkl
+      set: paren-body-pop2
+
+  paren-body-pop2:
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: 2
+    - match: '[\]\},;]'
+      scope: invalid.illegal.stray-bracket.pkl
+    - match: '(?=\S)'
+      push: expr
+
+  paren-body:
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: true
+    - match: '[\]\},;]'
+      scope: invalid.illegal.stray-bracket.pkl
+    - match: '(?=\S)'
+      push: expr
+
+  if-expr:
+    - include: comments
+    - match: '\('
+      scope: punctuation.section.parens.begin.pkl
+      set: [if-then, paren-body]
+    - match: '(?=\S)'
+      pop: true
+
+  if-then:
+    - include: comments
+    - match: '(?=\S)'
+      set: [if-else, expr]
+
+  if-else:
+    - include: comments
+    - match: 'else{{ident_end}}'
+      scope: keyword.control.conditional.pkl
+      set: expr
+    - match: '(?=\S)'
+      pop: true
+
+  let-expr:
+    - include: comments
+    - match: '\('
+      scope: punctuation.section.parens.begin.pkl
+      set: [expr, let-binding]
+    - match: '(?=\S)'
+      pop: true
+
+  let-binding:
+    - include: comments
+    - match: '{{keywords_all}}{{ident_end}}'
+      scope: invalid.illegal.pkl
+      pop: true
+    - match: '{{ident}}'
+      scope: variable.parameter.pkl
+      set: let-after-param
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: true
+    - match: '(?=\S)'
+      pop: true
+
+  let-after-param:
+    - include: comments
+    - match: ':'
+      scope: punctuation.separator.pkl
+      set: [let-after-type, type]
+    - match: '='
+      scope: keyword.operator.assignment.pkl
+      set: let-init
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: true
+    - match: '(?=\S)'
+      pop: true
+
+  let-after-type:
+    - include: comments
+    - match: '='
+      scope: keyword.operator.assignment.pkl
+      set: let-init
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: true
+    - match: '(?=\S)'
+      pop: true
+
+  let-init:
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: true
+    - match: '(?=[}\],;])'
+      pop: true
+    - match: '(?=\S)'
+      push: expr
+
+  new-expr:
+    - include: comments
+    - match: '(?=\{)'
+      set: object-body
+    - match: '(?=\S)'
+      set: [new-after-type, type]
+
+  new-after-type:
+    - include: comments
+    - match: '(?=\{)'
+      set: object-body
+    - match: '(?=\S)'
+      pop: true
+
+  expr-rest:
+    - include: comments
+    - match: '^[ \t]*(?=[\[\(\{])'
+      pop: true
+    - match: '\.(?={{ident}})'
+      scope: punctuation.accessor.dot.pkl
+      push: member-access
+    - match: '\?\.(?={{ident}})'
+      scope: keyword.operator.pkl
+      push: member-access
+    - match: '\['
+      scope: punctuation.section.brackets.begin.pkl
+      push: subscript
+    - match: '(?=\{)'
+      push: object-body
+    - match: '!!'
+      scope: keyword.operator.pkl
+    - match: 'is{{ident_end}}'
+      scope: keyword.pkl
+      push: type
+    - match: 'as{{ident_end}}'
+      scope: keyword.other.pkl
+      push: type
+    - match: '\|\||&&'
+      scope: keyword.operator.logical.pkl
+      set: expr
+    - match: '\?\?|\|>'
+      scope: keyword.operator.pkl
+      set: expr
+    - match: '==|!=|<=|>=|<|>'
+      scope: keyword.operator.comparison.pkl
+      set: expr
+    - match: '\*\*|~/|[+\-*/%]'
+      scope: keyword.operator.arithmetic.pkl
+      set: expr
+    - match: '(?=\S)'
+      pop: true
+
+  expr-rest-pop2:
+    - include: comments
+    - match: '^[ \t]*(?=[\[\(\{])'
+      pop: 2
+    - match: '\.(?={{ident}})'
+      scope: punctuation.accessor.dot.pkl
+      push: member-access
+    - match: '\?\.(?={{ident}})'
+      scope: keyword.operator.pkl
+      push: member-access
+    - match: '\['
+      scope: punctuation.section.brackets.begin.pkl
+      push: subscript
+    - match: '(?=\{)'
+      push: object-body
+    - match: '!!'
+      scope: keyword.operator.pkl
+    - match: 'is{{ident_end}}'
+      scope: keyword.pkl
+      push: type
+    - match: 'as{{ident_end}}'
+      scope: keyword.other.pkl
+      push: type
+    - match: '\|\||&&'
+      scope: keyword.operator.logical.pkl
+      set: [expr-rest-pop2, expr-atom]
+    - match: '\?\?|\|>'
+      scope: keyword.operator.pkl
+      set: [expr-rest-pop2, expr-atom]
+    - match: '==|!=|<=|>=|<|>'
+      scope: keyword.operator.comparison.pkl
+      set: [expr-rest-pop2, expr-atom]
+    - match: '\*\*|~/|[+\-*/%]'
+      scope: keyword.operator.arithmetic.pkl
+      set: [expr-rest-pop2, expr-atom]
+    - match: '(?=\S)'
+      pop: 2
+
+  member-access:
+    - include: comments
+    - match: '(?={{ident}}[ \t]*<)'
+      set: member-generic-dispatch
+    - match: '{{pklbase_all_functions}}{{ident_end}}(?=[ \t]*\()'
+      scope: meta.function-call.pkl support.function.pkl
+      set: call-arguments
+    - match: '{{ident}}(?=[ \t]*\()'
+      scope: meta.function-call.pkl variable.function.pkl
+      set: call-arguments
+    - match: '{{ident}}'
+      scope: variable.other.member.pkl
+      pop: true
+    - match: '(?=\S)'
+      pop: true
+
+  member-generic-dispatch:
+    - match: '(?={{ident}}[ \t]*<)'
+      branch_point: member-generic-call
+      branch:
+        - member-generic-call-branch
+        - ordinary-member-branch
+
+  ordinary-member-branch:
+    - match: '{{ident}}'
+      scope: variable.other.member.pkl
+      pop: 2
+
+  member-generic-call-branch:
+    - meta_scope: meta.function-call.pkl
+    - match: '{{pklbase_all_functions}}{{ident_end}}'
+      scope: support.function.pkl
+      set: member-generic-call-open
+    - match: '{{ident}}'
+      scope: variable.function.pkl
+      set: member-generic-call-open
+
+  member-generic-call-open:
+    - meta_scope: meta.function-call.pkl
+    - match: '<'
+      scope: meta.generic.pkl punctuation.definition.generic.begin.pkl
+      set: [member-generic-call-after-angles, member-generic-call-args]
+    - match: '(?=\S)'
+      fail: member-generic-call
+    - match: '$'
+      fail: member-generic-call
+
+  member-generic-call-args:
+    - meta_scope: meta.function-call.pkl
+    - meta_content_scope: meta.generic.pkl
+    - include: comments
+    - match: '>'
+      scope: punctuation.definition.generic.end.pkl
+      pop: true
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '(?=\S)'
+      push: member-speculative-type
+    - match: '$'
+      fail: member-generic-call
+
+  member-generic-call-after-angles:
+    - meta_scope: meta.function-call.pkl
+    - match: '(?=[ \t]*\()'
+      set: call-arguments-pop2
+    - match: '(?=\S)'
+      fail: member-generic-call
+    - match: '$'
+      fail: member-generic-call
+
+  member-speculative-type:
+    - include: comments
+    - match: '\*'
+      scope: keyword.operator.pkl
+    - match: '(?=#{0,10}")'
+      set: [member-speculative-type-suffix, type-string-end, string-single-line]
+    - match: '(?=\()'
+      set: [member-speculative-type-suffix, member-spec-type-paren-dispatch]
+    - match: '(?:unknown|nothing|module|this){{ident_end}}'
+      scope: storage.type.pkl
+      set: member-speculative-type-suffix
+    - match: '{{keywords_all}}{{ident_end}}'
+      fail: member-generic-call
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: storage.type.pkl
+      set: member-speculative-type-after-qualifier
+    - match: '{{pklbase_all_types}}{{ident_end}}'
+      scope: support.type.pkl
+      set: member-speculative-type-suffix
+    - match: '{{ident}}'
+      scope: storage.type.pkl
+      set: member-speculative-type-suffix
+    - match: '(?=\S)'
+      fail: member-generic-call
+    - match: '$'
+      fail: member-generic-call
+
+  member-speculative-type-pop2:
+    - include: comments
+    - match: '\*'
+      scope: keyword.operator.pkl
+    - match: '(?=#{0,10}")'
+      set: [member-speculative-type-suffix-pop2, type-string-end, string-single-line]
+    - match: '(?=\()'
+      set: [member-speculative-type-suffix-pop2, member-spec-type-paren-dispatch]
+    - match: '(?:unknown|nothing|module|this){{ident_end}}'
+      scope: storage.type.pkl
+      set: member-speculative-type-suffix-pop2
+    - match: '{{keywords_all}}{{ident_end}}'
+      fail: member-generic-call
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: storage.type.pkl
+      set: member-speculative-type-after-qualifier-pop2
+    - match: '{{pklbase_all_types}}{{ident_end}}'
+      scope: support.type.pkl
+      set: member-speculative-type-suffix-pop2
+    - match: '{{ident}}'
+      scope: storage.type.pkl
+      set: member-speculative-type-suffix-pop2
+    - match: '(?=\S)'
+      fail: member-generic-call
+    - match: '$'
+      fail: member-generic-call
+
+  member-spec-type-paren-dispatch:
+    - match: '(?=\()'
+      branch_point: member-spec-type-paren
+      branch:
+        - member-spec-function-type-branch
+        - member-spec-paren-type-branch
+
+  member-speculative-type-after-qualifier:
+    - include: comments
+    - match: '\.'
+      scope: punctuation.accessor.dot.pkl
+      set: member-speculative-type-qualified-member
+    - match: '(?=\S)'
+      set: member-speculative-type-suffix
+    - match: '$'
+      fail: member-generic-call
+
+  member-speculative-type-after-qualifier-pop2:
+    - include: comments
+    - match: '\.'
+      scope: punctuation.accessor.dot.pkl
+      set: member-speculative-type-qualified-member-pop2
+    - match: '(?=\S)'
+      set: member-speculative-type-suffix-pop2
+    - match: '$'
+      fail: member-generic-call
+
+  member-speculative-type-qualified-member:
+    - include: comments
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: storage.type.pkl
+      set: member-speculative-type-after-qualifier
+    - match: '{{ident}}'
+      scope: storage.type.pkl
+      set: member-speculative-type-suffix
+    - match: '(?=\S)'
+      fail: member-generic-call
+    - match: '$'
+      fail: member-generic-call
+
+  member-speculative-type-qualified-member-pop2:
+    - include: comments
+    - match: '{{ident}}(?=[ \t]*\.)'
+      scope: storage.type.pkl
+      set: member-speculative-type-after-qualifier-pop2
+    - match: '{{ident}}'
+      scope: storage.type.pkl
+      set: member-speculative-type-suffix-pop2
+    - match: '(?=\S)'
+      fail: member-generic-call
+    - match: '$'
+      fail: member-generic-call
+
+  member-spec-function-type-branch:
+    - meta_scope: meta.type.function.pkl
+    - match: '\('
+      scope: meta.type.function.parameters.pkl punctuation.section.parens.begin.pkl
+      set: [member-spec-function-type-after-params, member-spec-function-type-params]
+
+  member-spec-function-type-params:
+    - meta_scope: meta.type.function.pkl
+    - meta_content_scope: meta.type.function.parameters.pkl
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: true
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '(?=\S)'
+      push: member-speculative-type
+    - match: '$'
+      fail: member-generic-call
+
+  member-spec-function-type-after-params:
+    - meta_scope: meta.type.function.pkl
+    - include: comments
+    - match: '->'
+      scope: keyword.operator.pkl
+      set: member-speculative-type-pop2
+    - match: '(?=\S)'
+      fail: member-spec-type-paren
+    - match: '$'
+      fail: member-generic-call
+
+  member-spec-paren-type-branch:
+    - match: '\('
+      scope: punctuation.section.parens.begin.pkl
+      set: member-spec-paren-type-body
+
+  member-spec-paren-type-body:
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      pop: 2
+    - match: '(?=\S)'
+      push: member-speculative-type
+    - match: '$'
+      fail: member-generic-call
+
+  member-speculative-type-suffix:
+    - include: comments
+    - match: '<'
+      scope: punctuation.definition.generic.begin.pkl
+      push: member-speculative-generic-angles
+    - match: '\?'
+      scope: keyword.operator.nullable.pkl
+    - match: '(?=\()'
+      push: type-constraint
+    - match: '\|'
+      scope: punctuation.separator.sequence.pkl
+      set: member-speculative-type
+    - match: '(?=[>,])'
+      pop: true
+    - match: '(?=\S)'
+      pop: true
+    - match: '$'
+      fail: member-generic-call
+
+  member-speculative-type-suffix-pop2:
+    - include: comments
+    - match: '<'
+      scope: punctuation.definition.generic.begin.pkl
+      push: member-speculative-generic-angles
+    - match: '\?'
+      scope: keyword.operator.nullable.pkl
+    - match: '(?=\()'
+      push: type-constraint
+    - match: '\|'
+      scope: punctuation.separator.sequence.pkl
+      set: member-speculative-type-pop2
+    - match: '(?=[>,])'
+      pop: 2
+    - match: '(?=\S)'
+      pop: 2
+    - match: '$'
+      fail: member-generic-call
+
+  member-speculative-generic-angles:
+    - meta_content_scope: meta.generic.pkl
+    - include: comments
+    - match: '>'
+      scope: punctuation.definition.generic.end.pkl
+      pop: true
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '(?=\S)'
+      push: member-speculative-type
+    - match: '$'
+      fail: member-generic-call
+
+  subscript:
+    - include: comments
+    - match: '\]'
+      scope: punctuation.section.brackets.end.pkl
+      pop: true
+    - match: '(?=[)\},;])'
+      pop: true
+    - match: '(?=\S)'
+      push: expr
+
+  # Object bodies
+  object-body:
+    - match: '\{'
+      scope: punctuation.section.block.begin.pkl
+      set: object-body-start
+
+  object-body-start:
+    - meta_content_scope: meta.block.pkl
+    - include: comments
+    - match: '\}'
+      scope: punctuation.section.block.end.pkl
+      pop: true
+    - match: '(?=\S)'
+      branch_point: object-params
+      branch:
+        - object-params-branch
+        - object-members-pop2
+
+  object-params-branch:
+    - include: comments
+    - match: '{{keywords_all}}{{ident_end}}'
+      fail: object-params
+    - match: '{{ident}}'
+      scope: variable.parameter.pkl
+      set: object-param-after
+    - match: '(?=\S)'
+      fail: object-params
+    - match: '$'
+      fail: object-params
+
+  object-params-committed:
+    - include: comments
+    - match: '{{keywords_all}}{{ident_end}}'
+      fail: object-params
+    - match: '{{ident}}'
+      scope: variable.parameter.pkl
+      set: object-param-after-committed
+    - match: '(?=\S)'
+      fail: object-params
+
+  object-param-after:
+    - include: comments
+    - match: ':'
+      scope: punctuation.separator.pkl
+      set: [object-param-after-type, type]
+    - match: ','
+      scope: punctuation.separator.pkl
+      set: object-params-committed
+    - match: '->'
+      scope: keyword.operator.pkl
+      set: object-members-pop2
+    - match: '(?=\S)'
+      fail: object-params
+    - match: '$'
+      fail: object-params
+
+  object-param-after-committed:
+    - include: comments
+    - match: ':'
+      scope: punctuation.separator.pkl
+      set: [object-param-after-type-committed, type]
+    - match: ','
+      scope: punctuation.separator.pkl
+      set: object-params-committed
+    - match: '->'
+      scope: keyword.operator.pkl
+      set: object-members-pop2
+    - match: '(?=\S)'
+      fail: object-params
+
+  object-param-after-type:
+    - include: comments
+    - match: ','
+      scope: punctuation.separator.pkl
+      set: object-params-committed
+    - match: '->'
+      scope: keyword.operator.pkl
+      set: object-members-pop2
+    - match: '(?=\S)'
+      fail: object-params
+    - match: '$'
+      fail: object-params
+
+  object-param-after-type-committed:
+    - include: comments
+    - match: ','
+      scope: punctuation.separator.pkl
+      set: object-params-committed
+    - match: '->'
+      scope: keyword.operator.pkl
+      set: object-members-pop2
+    - match: '(?=\S)'
+      fail: object-params
+
+  object-members-pop2:
+    - include: comments
+    - match: '\}'
+      scope: punctuation.section.block.end.pkl
+      pop: 2
+    - include: object-members-rules
+
+  object-members-rules:
+    - match: '\.\.\.\?|\.\.\.'
+      scope: keyword.operator.pkl
+      push: expr
+    - match: '\[\['
+      scope: punctuation.section.group.begin.pkl
+      push: member-predicate
+    - match: '\['
+      scope: punctuation.section.brackets.begin.pkl
+      push: object-entry
+    - match: 'for{{ident_end}}'
+      scope: keyword.control.loop.pkl
+      push: for-generator
+    - match: 'when{{ident_end}}'
+      scope: keyword.control.conditional.pkl
+      push: when-generator
+    - match: '(?:local|hidden|fixed|const){{ident_end}}'
+      scope: storage.modifier.pkl
+    - match: 'function{{ident_end}}'
+      scope: meta.function.pkl keyword.declaration.function.pkl
+      push: function-decl
+    - match: '(?={{keywords_all}}{{ident_end}})'
+      push: expr
+    - match: '{{ident}}(?=[ \t]*(?:=(?!=)|[:\{]))'
+      scope: variable.other.member.pkl
+      push: property-after-name
+    - match: '[\]\)]'
+      scope: invalid.illegal.stray-bracket.pkl
+    - match: ';'
+      scope: punctuation.terminator.pkl
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: '(?=\S)'
+      push: expr
+
+  member-predicate:
+    - meta_content_scope: meta.member-predicate.pkl
+    - include: comments
+    - match: '\]\]'
+      scope: punctuation.section.group.end.pkl
+      set: member-after-header
+    - match: '(?=\})'
+      pop: true
+    - match: '[\]),;]'
+      scope: invalid.illegal.pkl
+    - match: '(?=\S)'
+      push: expr
+
+  object-entry:
+    - meta_content_scope: meta.entry.pkl
+    - include: comments
+    - match: '\]'
+      scope: punctuation.section.brackets.end.pkl
+      set: member-after-header
+    - match: '(?=\})'
+      pop: true
+    - match: '[),;]'
+      scope: invalid.illegal.pkl
+    - match: '(?=\S)'
+      push: expr
+
+  member-after-header:
+    - include: comments
+    - match: '=(?!=)'
+      scope: keyword.operator.assignment.pkl
+      set: expr
+    - match: '(?=\{)'
+      set: [amendment-chain, object-body]
+    - match: '(?=\S)'
+      pop: true
+
+  for-generator:
+    - include: comments
+    - match: '\('
+      scope: punctuation.section.parens.begin.pkl
+      set: for-params
+    - match: '(?=\S)'
+      pop: true
+
+  for-params:
+    - include: comments
+    - match: 'in{{ident_end}}'
+      scope: storage.modifier.pkl
+      set: for-iterable
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      set: for-body
+    - match: ','
+      scope: punctuation.separator.pkl
+    - match: ':'
+      scope: punctuation.separator.pkl
+      push: type
+    - match: '{{keywords_all}}{{ident_end}}'
+      scope: invalid.illegal.pkl
+    - match: '{{ident}}'
+      scope: variable.parameter.pkl
+    - match: '(?=\})'
+      pop: true
+    - match: '\S'
+      scope: invalid.illegal.pkl
+
+  for-iterable:
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      set: for-body
+    - match: '(?=\})'
+      pop: true
+    - match: '[\],;]'
+      scope: invalid.illegal.pkl
+    - match: '(?=\S)'
+      push: expr
+
+  for-body:
+    - include: comments
+    - match: '(?=\{)'
+      set: object-body
+    - match: '(?=\S)'
+      pop: true
+
+  when-generator:
+    - include: comments
+    - match: '\('
+      scope: punctuation.section.parens.begin.pkl
+      set: when-cond
+    - match: '(?=\S)'
+      pop: true
+
+  when-cond:
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.parens.end.pkl
+      set: when-body
+    - match: '(?=\})'
+      pop: true
+    - match: '[\],;]'
+      scope: invalid.illegal.pkl
+    - match: '(?=\S)'
+      push: expr
+
+  when-body:
+    - include: comments
+    - match: '(?=\{)'
+      set: [when-else, object-body]
+    - match: '(?=\S)'
+      pop: true
+
+  when-else:
+    - include: comments
+    - match: 'else{{ident_end}}'
+      scope: keyword.control.conditional.pkl
+      set: when-else-body
+    - match: '(?=\S)'
+      pop: true
+
+  when-else-body:
+    - include: comments
+    - match: '(?=\{)'
+      set: object-body
+    - match: '(?=\S)'
+      pop: true
+
+  # Strings & interpolations (raw delimiter depths 0..10)
+  interpolation-body:
+    - clear_scopes: 1
+    - meta_scope: meta.interpolation.pkl
+    - include: comments
+    - match: '\)'
+      scope: punctuation.section.interpolation.end.pkl
+      pop: true
+    - match: '[\]\},;]'
+      scope: invalid.illegal.pkl
+    - match: '(?=\S)'
+      push: expr
 
   escape-char-0:
     - match: '\\\('
       scope: punctuation.section.interpolation.begin.pkl
       push: interpolation-body
-    - match: '\\'
+    - match: '\\[\\"tnr]'
       scope: constant.character.escape.pkl
-      push: escaped-char
+    - match: '\\u\{[\da-fA-F]+\}'
+      scope: constant.character.escape.unicode.pkl
+    - match: '\\.'
+      scope: invalid.illegal.escape.pkl
+    - match: '\\$'
+      scope: invalid.illegal.escape.pkl
 
   escape-char-1:
     - match: '\\#\('
       scope: punctuation.section.interpolation.begin.pkl
       push: interpolation-body
-    - match: '\\#'
+    - match: '\\#[\\"tnr]'
       scope: constant.character.escape.pkl
-      push: escaped-char
+    - match: '\\#u\{[\da-fA-F]+\}'
+      scope: constant.character.escape.unicode.pkl
+    - match: '\\#.'
+      scope: invalid.illegal.escape.pkl
+    - match: '\\#$'
+      scope: invalid.illegal.escape.pkl
 
   escape-char-2:
     - match: '\\##\('
       scope: punctuation.section.interpolation.begin.pkl
       push: interpolation-body
-    - match: '\\##'
+    - match: '\\##[\\"tnr]'
       scope: constant.character.escape.pkl
-      push: escaped-char
+    - match: '\\##u\{[\da-fA-F]+\}'
+      scope: constant.character.escape.unicode.pkl
+    - match: '\\##.'
+      scope: invalid.illegal.escape.pkl
+    - match: '\\##$'
+      scope: invalid.illegal.escape.pkl
 
   escape-char-3:
     - match: '\\###\('
       scope: punctuation.section.interpolation.begin.pkl
       push: interpolation-body
-    - match: '\\###'
+    - match: '\\###[\\"tnr]'
       scope: constant.character.escape.pkl
-      push: escaped-char
+    - match: '\\###u\{[\da-fA-F]+\}'
+      scope: constant.character.escape.unicode.pkl
+    - match: '\\###.'
+      scope: invalid.illegal.escape.pkl
+    - match: '\\###$'
+      scope: invalid.illegal.escape.pkl
 
   escape-char-4:
     - match: '\\####\('
       scope: punctuation.section.interpolation.begin.pkl
       push: interpolation-body
-    - match: '\\####'
+    - match: '\\####[\\"tnr]'
       scope: constant.character.escape.pkl
-      push: escaped-char
+    - match: '\\####u\{[\da-fA-F]+\}'
+      scope: constant.character.escape.unicode.pkl
+    - match: '\\####.'
+      scope: invalid.illegal.escape.pkl
+    - match: '\\####$'
+      scope: invalid.illegal.escape.pkl
 
-  interpolation-body:
-    - clear_scopes: 1
-    - meta_scope: meta.interpolation.pkl
-    - match: \)
-      scope: punctuation.section.interpolation.end.pkl
-      pop: true
-    - include: main
+  escape-char-5:
+    - match: '\\#{5}\('
+      scope: punctuation.section.interpolation.begin.pkl
+      push: interpolation-body
+    - match: '\\#{5}[\\"tnr]'
+      scope: constant.character.escape.pkl
+    - match: '\\#{5}u\{[\da-fA-F]+\}'
+      scope: constant.character.escape.unicode.pkl
+    - match: '\\#{5}.'
+      scope: invalid.illegal.escape.pkl
+    - match: '\\#{5}$'
+      scope: invalid.illegal.escape.pkl
 
-  strings:
-    - include: string-multi-line
-    - include: string-single-line
+  escape-char-6:
+    - match: '\\#{6}\('
+      scope: punctuation.section.interpolation.begin.pkl
+      push: interpolation-body
+    - match: '\\#{6}[\\"tnr]'
+      scope: constant.character.escape.pkl
+    - match: '\\#{6}u\{[\da-fA-F]+\}'
+      scope: constant.character.escape.unicode.pkl
+    - match: '\\#{6}.'
+      scope: invalid.illegal.escape.pkl
+    - match: '\\#{6}$'
+      scope: invalid.illegal.escape.pkl
+
+  escape-char-7:
+    - match: '\\#{7}\('
+      scope: punctuation.section.interpolation.begin.pkl
+      push: interpolation-body
+    - match: '\\#{7}[\\"tnr]'
+      scope: constant.character.escape.pkl
+    - match: '\\#{7}u\{[\da-fA-F]+\}'
+      scope: constant.character.escape.unicode.pkl
+    - match: '\\#{7}.'
+      scope: invalid.illegal.escape.pkl
+    - match: '\\#{7}$'
+      scope: invalid.illegal.escape.pkl
+
+  escape-char-8:
+    - match: '\\#{8}\('
+      scope: punctuation.section.interpolation.begin.pkl
+      push: interpolation-body
+    - match: '\\#{8}[\\"tnr]'
+      scope: constant.character.escape.pkl
+    - match: '\\#{8}u\{[\da-fA-F]+\}'
+      scope: constant.character.escape.unicode.pkl
+    - match: '\\#{8}.'
+      scope: invalid.illegal.escape.pkl
+    - match: '\\#{8}$'
+      scope: invalid.illegal.escape.pkl
+
+  escape-char-9:
+    - match: '\\#{9}\('
+      scope: punctuation.section.interpolation.begin.pkl
+      push: interpolation-body
+    - match: '\\#{9}[\\"tnr]'
+      scope: constant.character.escape.pkl
+    - match: '\\#{9}u\{[\da-fA-F]+\}'
+      scope: constant.character.escape.unicode.pkl
+    - match: '\\#{9}.'
+      scope: invalid.illegal.escape.pkl
+    - match: '\\#{9}$'
+      scope: invalid.illegal.escape.pkl
+
+  escape-char-10:
+    - match: '\\#{10}\('
+      scope: punctuation.section.interpolation.begin.pkl
+      push: interpolation-body
+    - match: '\\#{10}[\\"tnr]'
+      scope: constant.character.escape.pkl
+    - match: '\\#{10}u\{[\da-fA-F]+\}'
+      scope: constant.character.escape.unicode.pkl
+    - match: '\\#{10}.'
+      scope: invalid.illegal.escape.pkl
+    - match: '\\#{10}$'
+      scope: invalid.illegal.escape.pkl
 
   string-single-line:
+    - match: '#{10}"'
+      scope: string.quoted.double.10.pkl punctuation.definition.string.begin.10.pkl
+      set:
+        - meta_content_scope: string.quoted.double.10.pkl
+        - match: '"#{10}'
+          scope: string.quoted.double.10.pkl punctuation.definition.string.end.10.pkl
+          pop: true
+        - include: escape-char-10
+        - match: '\n'
+          pop: true
+    - match: '#{9}"'
+      scope: string.quoted.double.9.pkl punctuation.definition.string.begin.9.pkl
+      set:
+        - meta_content_scope: string.quoted.double.9.pkl
+        - match: '"#{9}'
+          scope: string.quoted.double.9.pkl punctuation.definition.string.end.9.pkl
+          pop: true
+        - include: escape-char-9
+        - match: '\n'
+          pop: true
+    - match: '#{8}"'
+      scope: string.quoted.double.8.pkl punctuation.definition.string.begin.8.pkl
+      set:
+        - meta_content_scope: string.quoted.double.8.pkl
+        - match: '"#{8}'
+          scope: string.quoted.double.8.pkl punctuation.definition.string.end.8.pkl
+          pop: true
+        - include: escape-char-8
+        - match: '\n'
+          pop: true
+    - match: '#{7}"'
+      scope: string.quoted.double.7.pkl punctuation.definition.string.begin.7.pkl
+      set:
+        - meta_content_scope: string.quoted.double.7.pkl
+        - match: '"#{7}'
+          scope: string.quoted.double.7.pkl punctuation.definition.string.end.7.pkl
+          pop: true
+        - include: escape-char-7
+        - match: '\n'
+          pop: true
+    - match: '#{6}"'
+      scope: string.quoted.double.6.pkl punctuation.definition.string.begin.6.pkl
+      set:
+        - meta_content_scope: string.quoted.double.6.pkl
+        - match: '"#{6}'
+          scope: string.quoted.double.6.pkl punctuation.definition.string.end.6.pkl
+          pop: true
+        - include: escape-char-6
+        - match: '\n'
+          pop: true
+    - match: '#{5}"'
+      scope: string.quoted.double.5.pkl punctuation.definition.string.begin.5.pkl
+      set:
+        - meta_content_scope: string.quoted.double.5.pkl
+        - match: '"#{5}'
+          scope: string.quoted.double.5.pkl punctuation.definition.string.end.5.pkl
+          pop: true
+        - include: escape-char-5
+        - match: '\n'
+          pop: true
     - match: '####"'
       scope: string.quoted.double.4.pkl punctuation.definition.string.begin.4.pkl
-      push:
+      set:
         - meta_content_scope: string.quoted.double.4.pkl
         - match: '"####'
           scope: string.quoted.double.4.pkl punctuation.definition.string.end.4.pkl
-          set: after-expression
+          pop: true
         - include: escape-char-4
+        - match: '\n'
+          pop: true
     - match: '###"'
       scope: string.quoted.double.3.pkl punctuation.definition.string.begin.3.pkl
-      push:
+      set:
         - meta_content_scope: string.quoted.double.3.pkl
         - match: '"###'
           scope: string.quoted.double.3.pkl punctuation.definition.string.end.3.pkl
-          set: after-expression
+          pop: true
         - include: escape-char-3
+        - match: '\n'
+          pop: true
     - match: '##"'
       scope: string.quoted.double.2.pkl punctuation.definition.string.begin.2.pkl
-      push:
+      set:
         - meta_content_scope: string.quoted.double.2.pkl
         - match: '"##'
           scope: string.quoted.double.2.pkl punctuation.definition.string.end.2.pkl
-          set: after-expression
+          pop: true
         - include: escape-char-2
+        - match: '\n'
+          pop: true
     - match: '#"'
       scope: string.quoted.double.1.pkl punctuation.definition.string.begin.1.pkl
-      push:
+      set:
         - meta_content_scope: string.quoted.double.1.pkl
         - match: '"#'
           scope: string.quoted.double.1.pkl punctuation.definition.string.end.1.pkl
-          set: after-expression
+          pop: true
         - include: escape-char-1
+        - match: '\n'
+          pop: true
     - match: '"'
       scope: string.quoted.double.0.pkl punctuation.definition.string.begin.0.pkl
-      push:
+      set:
         - meta_content_scope: string.quoted.double.0.pkl
         - match: '"'
           scope: string.quoted.double.0.pkl punctuation.definition.string.end.0.pkl
-          set: after-expression
+          pop: true
         - include: escape-char-0
+        - match: '\n'
+          pop: true
+    - match: '(?=\S)'
+      pop: true
 
   string-multi-line:
-    - match: '(####""")\s*?$' # content must start on a new line
-      scope: string.quoted.triple.4.pkl punctuation.definition.string.begin.4.pkl
-      push:
-        - meta_content_scope: string.quoted.triple.4.pkl
-        - match: '^\s*?("""####)' # closing delim must start on a new line
-          scope: string.quoted.triple.4.pkl punctuation.definition.string.end.4.pkl
-          set: after-expression
-        - include: escape-char-4
-    - match: '(###""")\s*?$' # content must start on a new line
-      scope: string.quoted.triple.3.pkl punctuation.definition.string.begin.3.pkl
-      push:
-        - meta_content_scope: string.quoted.triple.3.pkl
-        - match: '^\s*?("""###)' # closing delim must start on a new line
-          scope: string.quoted.triple.3.pkl punctuation.definition.string.end.3.pkl
-          set: after-expression
-        - include: escape-char-3
-    - match: '(##""")\s*?$' # content must start on a new line
-      scope: string.quoted.triple.2.pkl punctuation.definition.string.begin.2.pkl
-      push:
-        - meta_content_scope: string.quoted.triple.2.pkl
-        - match: '^\s*?("""##)' # closing delim must start on a new line
-          scope: string.quoted.triple.2.pkl punctuation.definition.string.end.2.pkl
-          set: after-expression
-        - include: escape-char-2
-    - match: '(#""")\s*?$' # content must start on a new line
-      scope: string.quoted.triple.1.pkl punctuation.definition.string.begin.1.pkl
-      push:
-        - meta_content_scope: string.quoted.triple.1.pkl
-        - match: '^\s*?("""#)' # closing delim must start on a new line
-          scope: string.quoted.triple.1.pkl punctuation.definition.string.end.1.pkl
-          set: after-expression
-        - include: escape-char-1
-    - match: '(""")\s*?$' # content must start on a new line
-      scope: string.quoted.triple.0.pkl punctuation.definition.string.begin.0.pkl
-      push:
-        - meta_content_scope: string.quoted.triple.0.pkl
-        - match: '^\s*?(""")' # closing delim must start on a new line
-          scope: string.quoted.triple.0.pkl punctuation.definition.string.end.0.pkl
-          set: after-expression
-        - include: escape-char-0
-
-  constants:
-    - match: '(?<![\w])(?:{{digits}}?\.{{digits}}(?:[eE][+-]?{{digits}})?|{{digits}}[eE][+-]?{{digits}})\b'
-      scope: constant.numeric.float.pkl
-      push: after-expression
-    - match: '\b(?:0[xX]){{hexa}}\b'
-      scope: constant.numeric.integer.hex.pkl
-      push: after-expression
-    - match: '\b(?:0[bB]){{bits}}\b'
-      scope: constant.numeric.integer.binary.pkl
-      push: after-expression
-    - match: '\b(?:0[oO]){{octets}}\b'
-      scope: constant.numeric.integer.octal.pkl
-      push: after-expression
-    - match: '\b{{digits}}\b'
-      scope: constant.numeric.integer.decimal.pkl
-      push: after-expression
-    - match: '\bmath\.({{pklmath_constant}})\b'
-      captures:
-        1: constant.language.pkl
-    - match: \b(true|false)\b
-      scope: constant.language.boolean.pkl
-    - match: \b(null)\b
-      scope: constant.language.null.pkl
-    - match: \b(NaN)\b
-      scope: constant.language.nan.pkl
-    - match: \b(Infinity)\b
-      scope: constant.language.infinity.pkl
-
-  operator:
-    - match: \.\.\.\?|\.\.\.|\|>|\?\.|\?\?|!!|\->|(?<!\|)\|(?!\|)
-      scope: keyword.operator.pkl
-    - match: '(==|!=|<=|>=|>|<)'
-      scope: keyword.operator.comparison
-    - match: '='
-      scope: keyword.operator.assignment
-    - match: '(\*\*|[+\-*\/%]|~\/)'
-      scope: keyword.operator.arithmetic
-    - match: '[~&|^]|<<|>>>?'
-      scope: keyword.operator.bitwise
-    - match: '\!|\&\&|\|\|'
-      scope: keyword.operator.logical
-
-  base-built-ins:
-    - match: '{{pklbase_module_methods}}\b'
-      scope: support.function.pkl
-    - match: '\bmath\.({{pklmath_functions}})\b'
-      captures:
-        1: support.function.pkl
-        
-  stdblib-built-ins:
-    - match: '{{pklbase_classes_methods}}\b'
-      scope: support.function.pkl
-
-  stdblib-properties:
-    - match: '{{pklbase_classes_properties}}\b'
-      scope: support.variable.pkl
-
-  keyword:
-    - match: \b(protected|override|record|delete|case|switch|vararg|const)\b
-      scope: keyword.other.pkl
-    - match: '\b(read[?*]?|import[*]?)\s*'
-      scope: keyword.import.pkl
-    - match: \b(if|else|when)\b
-      scope: keyword.control.conditional.pkl
-    - match: \b(for)\b
-      scope: keyword.control.loop.pkl
-    - match: \b(hidden|local|abstract|external|open|in|out|amends|extends|fixed)\b
-      scope: storage.modifier.pkl
-    - match: \b(class|typealias|new)\b
-      scope: storage.type.class.pkl keyword.declaration.class.pkl
-    - match: '\b(amends|as|extends|function|is|let|read|import|throw|trace|module)\b'
-      scope: keyword.pkl
-    - match: \b(this|outer|super)\b
-      scope: support.function.built.pkl
-
-  punctuation:
-    - match: ','
-      scope: punctuation.separator.pkl
-    - match: ';'
-      scope: punctuation.terminator.pkl
-
-  annotation:
-    - match: '(@)({{base_ident}}(?:\s*\.\s*{{base_ident}})*)'
-      captures:
-        1: punctuation.definition.annotation.pkl
-        2: entity.name.type.pkl
-
-  identifiers:
-    - match: '`'
-      scope: punctuation.section.quoted.begin.pkl
-      push:
-        - meta_scope: meta.quoted.pkl variable.other.pkl
-        - match: '`'
-          scope: punctuation.section.quoted.end.pkl
-          set: after-expression
-    - match: '\[(?!\[)'
-      scope: punctuation.section.brackets.begin.pkl
-      push:
-        - meta_content_scope: meta.entry.pkl
-        - match: '\]'
-          scope: punctuation.section.brackets.end.pkl
-          pop: true
-        - match: '{{ident}}'
-          scope: meta.key.pkl
-        - include: strings
-        - include: constants
-    - match: '{{ident}}\s*(?==)'
-      scope: meta.property.pkl
-    - match: '{{ident}}\s*(?={)'
-      scope: meta.object.pkl
-    - match: '{{base_ident}}'
-      scope: meta.name.pkl
-      push: after-expression
-
-  class-declaration:
-    - match: '\b(open)\b'
-      scope: storage.modifier.pkl
-    - match: '\b(class)\s+({{ident}})'
-      captures:
-        1: storage.type.class.pkl keyword.declaration.class.pkl
-        2: entity.name.class.pkl
-      push: [class-block, class-extends]
-
-  class-extends:
-    - match: '\s+(extends)\s+'
-      scope: storage.modifier.pkl
-      push:
-        - match: '\b{{pklbase_type_open}}'
-          scope: storage.type.class.pkl
-        - match: '\b(?:{{pklbase_type_external}}|{{pklbase_type_other}}|{{pklbase_type_abstract}}|{{pklbase_typealiases}})'
-          scope: invalid.illegal.pkl
-        - match: '\b{{ident}}\b'
-          scope: entity.name.class.pkl
-        - match: ''
-          pop: true
-    - match: '(?=\S)'
-      pop: true
-
-  class-block:
-    - match: '\{'
-      scope: punctuation.section.class.begin.pkl
-      push:
-        - meta_content_scope: meta.class.pkl
-        - match: '\}'
-          scope: punctuation.section.class.end.pkl
-          set: after-expression
-        - include: main
-    - match: ''
-      pop: true
-
-  instantiation:
-    - match: '\b(new)\s+'
-      scope: keyword.pkl
+    - match: '(#{10}""")(?=[ \t]*$)'
+      scope: string.quoted.triple.10.pkl punctuation.definition.string.begin.10.pkl
       set:
-        - match: 'Mixin' # the only typealias that can be instantiated
-          scope: support.type.pkl
-        - match: '(?:{{pklbase_type_other}}|{{pklbase_type_open}})'
-          scope: support.type.pkl
-        - match: '(?:{{pklbase_type_external}}|{{pklbase_type_abstract}}|{{pklbase_typealiases}})'
-          scope: invalid.illegal.pkl
-        - match: '(?:{{ident}})'
-          scope: entity.name.class.pkl
-        - match: '(?=\s*<)'
-          push: generic-angles
-        - match: ''
+        - meta_content_scope: string.quoted.triple.10.pkl
+        - match: '^[ \t]*("""#{10})'
+          captures:
+            1: string.quoted.triple.10.pkl punctuation.definition.string.end.10.pkl
           pop: true
-
-  type:
-    - match: \b(Pair|Collection|List|Set|Map|Listing|Mapping)\b
-      scope: support.type.pkl
-      push:
-        - match: '(?=\s*<)'
-          push: generic-angles
-        - match: ''
+        - include: escape-char-10
+    - match: '(#{9}""")(?=[ \t]*$)'
+      scope: string.quoted.triple.9.pkl punctuation.definition.string.begin.9.pkl
+      set:
+        - meta_content_scope: string.quoted.triple.9.pkl
+        - match: '^[ \t]*("""#{9})'
+          captures:
+            1: string.quoted.triple.9.pkl punctuation.definition.string.end.9.pkl
           pop: true
-    - match: '\b({{pklbase_types}})\b'
-      scope: support.type.pkl
-    - match: '\b({{pklbase_typealiases}})\b'
-      scope: support.type.enum.pkl
-    - match: \b(nothing)\b
-      scope: storage.type.class.pkl
-    - match: '\b(unknown|module|this)\b'
-      scope: storage.type.pkl
-    - match: '\b{{base_ident}}(?:\s*\.\s*{{base_ident}})*'
-      scope: entity.name.type.pkl
-    - match: '\s*\|\s*'
-      scope: punctuation.separator.sequence.pkl
-    - match: '(?=")'
-      push:
-        - meta_content_scope: meta.type.string-literal.pkl
-        - include: string-single-line
-        - match: ''
+        - include: escape-char-9
+    - match: '(#{8}""")(?=[ \t]*$)'
+      scope: string.quoted.triple.8.pkl punctuation.definition.string.begin.8.pkl
+      set:
+        - meta_content_scope: string.quoted.triple.8.pkl
+        - match: '^[ \t]*("""#{8})'
+          captures:
+            1: string.quoted.triple.8.pkl punctuation.definition.string.end.8.pkl
           pop: true
-    - match: '\*'
-      scope: punctuation.definition.annotation.pkl
-    - match: '\?'
-      scope: keyword.operator.nullable.pkl
-    - match: '(?=\([^()]*\)\s*->)'
-      push: function-type
-    - match: '(?=\s*\()'
-      push: type-constraint
-    - match: ''
-      pop: true
-
-  type-constraint:
-    - meta_content_scope: meta.type.constraint.pkl
-    - match: '\)'
-      scope: punctuation.section.parens.end.pkl
-      pop: true
-    - match: '\('
-      scope: punctuation.section.parens.begin.pkl
-      push: type-constraint-contents
-
-  type-constraint-contents:
-    - match: '(?=\))'
-      pop: true
-    - include: stdblib-built-ins
-    - include: main
-
-  function-type:
-    - meta_content_scope: meta.type.function.pkl
-    - match: '\('
-      scope: punctuation.section.parens.begin.pkl
-      push:
-        - meta_content_scope: meta.type.function.parameters.pkl
-        - match: '\)'
-          scope: punctuation.section.parens.end.pkl
+        - include: escape-char-8
+    - match: '(#{7}""")(?=[ \t]*$)'
+      scope: string.quoted.triple.7.pkl punctuation.definition.string.begin.7.pkl
+      set:
+        - meta_content_scope: string.quoted.triple.7.pkl
+        - match: '^[ \t]*("""#{7})'
+          captures:
+            1: string.quoted.triple.7.pkl punctuation.definition.string.end.7.pkl
           pop: true
-        - match: ',\s*'
-          scope: punctuation.separator.pkl
-        - match: '\s+'
-        - include: type
-    - match: '\s*->\s*'
-      scope: keyword.operator.pkl
-      push: type
-    - match: ''
-      pop: true
-
-  generic-angles:
-    - meta_content_scope: meta.generic.pkl
-    - match: '>'
-      scope: punctuation.definition.generic.end.pkl
-      set: after-expression
-    - match: '<'
-      scope: punctuation.definition.generic.begin.pkl
-      push: generic-angles-contents
-
-  generic-angles-contents:
-    - match: '(?=>)'
-      pop: true
-    - match: '(,)\s*'
-      scope: punctuation.separator.pkl
-    - include: type
-
-  typealias:
-    - match: '(typealias)\s+({{ident}})'
-      captures:
-        0: meta.typealias.pkl
-        1: keyword.declaration.class.pkl
-        2: entity.name.type.pkl
-      push: typealias-type
-
-  typealias-type:
-    - meta_scope: meta.typealias.pkl
-    - match: '<'
-      scope: punctuation.definition.generic.begin.pkl
-      push: typealias-type-params
-    - match: '=\s*'
-      scope: keyword.operator.assignment.pkl
-      push: type
+        - include: escape-char-7
+    - match: '(#{6}""")(?=[ \t]*$)'
+      scope: string.quoted.triple.6.pkl punctuation.definition.string.begin.6.pkl
+      set:
+        - meta_content_scope: string.quoted.triple.6.pkl
+        - match: '^[ \t]*("""#{6})'
+          captures:
+            1: string.quoted.triple.6.pkl punctuation.definition.string.end.6.pkl
+          pop: true
+        - include: escape-char-6
+    - match: '(#{5}""")(?=[ \t]*$)'
+      scope: string.quoted.triple.5.pkl punctuation.definition.string.begin.5.pkl
+      set:
+        - meta_content_scope: string.quoted.triple.5.pkl
+        - match: '^[ \t]*("""#{5})'
+          captures:
+            1: string.quoted.triple.5.pkl punctuation.definition.string.end.5.pkl
+          pop: true
+        - include: escape-char-5
+    - match: '(####""")(?=[ \t]*$)'
+      scope: string.quoted.triple.4.pkl punctuation.definition.string.begin.4.pkl
+      set:
+        - meta_content_scope: string.quoted.triple.4.pkl
+        - match: '^[ \t]*("""####)'
+          captures:
+            1: string.quoted.triple.4.pkl punctuation.definition.string.end.4.pkl
+          pop: true
+        - include: escape-char-4
+    - match: '(###""")(?=[ \t]*$)'
+      scope: string.quoted.triple.3.pkl punctuation.definition.string.begin.3.pkl
+      set:
+        - meta_content_scope: string.quoted.triple.3.pkl
+        - match: '^[ \t]*("""###)'
+          captures:
+            1: string.quoted.triple.3.pkl punctuation.definition.string.end.3.pkl
+          pop: true
+        - include: escape-char-3
+    - match: '(##""")(?=[ \t]*$)'
+      scope: string.quoted.triple.2.pkl punctuation.definition.string.begin.2.pkl
+      set:
+        - meta_content_scope: string.quoted.triple.2.pkl
+        - match: '^[ \t]*("""##)'
+          captures:
+            1: string.quoted.triple.2.pkl punctuation.definition.string.end.2.pkl
+          pop: true
+        - include: escape-char-2
+    - match: '(#""")(?=[ \t]*$)'
+      scope: string.quoted.triple.1.pkl punctuation.definition.string.begin.1.pkl
+      set:
+        - meta_content_scope: string.quoted.triple.1.pkl
+        - match: '^[ \t]*("""#)'
+          captures:
+            1: string.quoted.triple.1.pkl punctuation.definition.string.end.1.pkl
+          pop: true
+        - include: escape-char-1
+    - match: '(""")(?=[ \t]*$)'
+      scope: string.quoted.triple.0.pkl punctuation.definition.string.begin.0.pkl
+      set:
+        - meta_content_scope: string.quoted.triple.0.pkl
+        - match: '^[ \t]*(""")'
+          captures:
+            1: string.quoted.triple.0.pkl punctuation.definition.string.end.0.pkl
+          pop: true
+        - include: escape-char-0
     - match: '(?=\S)'
       pop: true
-
-  typealias-type-params:
-    - meta_content_scope: meta.generic.pkl
-    - match: '>'
-      scope: punctuation.definition.generic.end.pkl
-      pop: true
-    - match: ','
-      scope: punctuation.separator.pkl
-    - match: '{{base_ident}}'
-      scope: entity.name.type.pkl
-
-  functions:
-    - match: '\b(function)\s+({{ident}})\s*'
-      captures:
-        0: meta.function.pkl
-        1: keyword.pkl
-        2: entity.name.function.pkl
-      push: [function-def, function-proto]
-
-  function-proto:
-    - match: \(
-      scope: punctuation.section.parens.begin.pkl
-      push:
-        - meta_content_scope: meta.function.parameters.pkl
-        - match: \)
-          scope: punctuation.section.parens.end.pkl
-          pop: true
-          set: after-expression
-        - match: '{{base_ident}}'
-          scope: variable.parameter.pkl
-          push: after-expression
-        - include: main
-    - match: '\s*(=)\s*'
-      scope: keyword.operator.assignment.pkl
-      pop: true
-
-  function-def:
-    - meta_content_scope: meta.function.pkl
-    - match: '(?=new)'
-      set: [function-body, instantiation]
-    - match: ''
-      set: function-body
-
-  function-body:
-    - meta_content_scope: meta.function.body.pkl
-    - match: '\{'
-      scope: punctuation.section.brackets.begin.pkl
-      push:
-      - match: '\}'
-        scope: punctuation.section.function.end.pkl
-        pop: true
-        set: after-expression
-      - include: main
-    - include: main
-    - match: '\n'
-      pop: true
-
-  lambda-function:
-    - match: '(?=\((?:\s*[^()]\s*\,?)*\)\s*\->)'
-      push: [lambda-func-def, lambda-func-proto]
-
-  lambda-func-proto:
-    - match: '\('
-      scope: punctuation.section.parens.begin.pkl
-      push:
-        - meta_content_scope: meta.function.anonymous.parameters.pkl
-        - match: \)
-          scope: punctuation.section.parens.end.pkl
-          pop: true
-        - match: '{{base_ident}}'
-          scope: variable.parameter.pkl
-          push: after-expression
-        - include: main
-    - match: '\s*\->\s*'
-      scope: keyword.operator.assignment.pkl
-      pop: true
-
-  lambda-func-def:
-    - meta_content_scope: meta.function.anonymous.pkl
-    - match: '(?=new)'
-      set: [lambda-func-body, instantiation]
-    - match: ''
-      set: lambda-func-body
-
-  lambda-func-body:
-    - meta_content_scope: meta.function.anonymous.body.pkl
-    - match: '\{'
-      scope: punctuation.section.brackets.begin.pkl
-      push: lambda-func-block
-    - include: main
-    - match: '\n'
-      pop: true
-    - match: '(?=\S)'
-      pop: true
-
-  lambda-func-block:
-    - match: '\}'
-      scope: punctuation.section.function.end.pkl
-      set: after-expression
-    - include: main
-
-  isPattern:
-    - match: '({{ident}})\s+(is)\s+'
-      captures:
-        1: meta.name.pkl
-        2: keyword.pkl
-      push: type
-    - match: '\b(is)\s+'
-      scope: keyword.pkl
-      push: type
-
-  asPattern:
-    - match: '(as)\s+'
-      scope: keyword.other.pkl
-      push: type
-
-  member-predicate:
-    - match: '\[\['
-      scope: punctuation.section.group.begin.pkl
-      push:
-        - meta_content_scope: meta.member-predicate.pkl
-        - match: '\]\]'
-          scope: punctuation.section.group.end.pkl
-          pop: true
-        - include: main
-
-  after-expression:
-    - match: \s*(\.)\s*(?={{ident}})
-      scope: punctuation.accessor.dot.pkl
-      push:
-        - include: stdblib-built-ins
-        - match: '{{duration_unit}}\b'
-          scope: support.type.duration.pkl
-          push: after-expression
-        - match: '{{data_size_unit}}\b'
-          scope: support.type.data_size.pkl
-          push: after-expression
-        - include: stdblib-properties
-        - match: ''
-          pop: true
-    - match: \s*(:)\s*
-      scope: punctuation.separator.pkl
-      set: type
-    - match: ''
-      pop: true
-
-  brackets:
-    - match: \(
-      scope: punctuation.section.parens.begin.pkl
-      push:
-        - match: \)
-          scope: punctuation.section.parens.end.pkl
-          set: after-expression
-        - include: main
-    - match: \[
-      scope: punctuation.section.brackets.begin.pkl
-      push:
-        - match: \]
-          scope: punctuation.section.brackets.end.pkl
-          set: after-expression
-        - include: main
-    - match: '\{'
-      scope: punctuation.section.block.begin.pkl
-      push: block
-
-  block:
-    - meta_content_scope: meta.block.pkl
-    - match: '\}'
-      scope: punctuation.section.block.end.pkl
-      set: after-expression
-    - include: main
