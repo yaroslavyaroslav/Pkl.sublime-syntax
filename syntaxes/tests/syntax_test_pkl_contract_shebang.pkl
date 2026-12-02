@@ -1,5 +1,6 @@
 #! SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax" /usr/bin/env pkl
 #! <- comment.line.shebang
+#!                                               ^^^^^^^^^^^^^^^^ comment.line.shebang
 // L09 Initial shebang and recovery on the first property
 ready = true
 #!      ^^^^ constant.language - comment

@@ -22,9 +22,23 @@ data = grammar.read_bytes()
 document = yaml.compose(data, Loader=yaml.SafeLoader)
 if not isinstance(document, yaml.MappingNode):
     sys.exit("Expected a top-level YAML mapping")
-versions = [value for key, value in document.value if key.value == "version"]
-if len(versions) != 1 or versions[0].tag != "tag:yaml.org,2002:int" or versions[0].value != "2":
-    sys.exit("Expected exactly one top-level integer version: 2")
+
+def metadata(name, kind):
+    values = [value for key, value in document.value if key.value == name]
+    if len(values) != 1 or values[0].tag != f"tag:yaml.org,2002:{kind}":
+        sys.exit(f"Expected exactly one top-level {name} of YAML type {kind}")
+    return values[0].value
+
+
+if metadata("version", "int") != "2":
+    sys.exit("Expected top-level integer version: 2")
+if metadata("scope", "str") != "source.pkl":
+    sys.exit("Expected top-level scope: source.pkl")
+extensions = metadata("file_extensions", "seq")
+if any(item.tag != "tag:yaml.org,2002:str" for item in extensions):
+    sys.exit("Expected file_extensions to be a sequence of strings")
+if not {"pkl", "pcf"}.issubset(item.value for item in extensions):
+    sys.exit("Expected file_extensions to include pkl and pcf")
 fixtures = sorted((package / "tests").glob("syntax_test_*.pkl"))
 if not fixtures:
     sys.exit("No Pkl syntax test fixtures")
@@ -36,7 +50,8 @@ for fixture in fixtures:
     marker = re.compile(r"^\s*" + re.escape(header[1]) + r"\s*(?:\^+|<-|@+)\s+")
     if not any(marker.match(line) for line in lines[1:]):
         sys.exit(f"Fixture contains no scope or symbol checks: {fixture.name}")
-print(f"YAML version 2, grammar sha256={hashlib.sha256(data).hexdigest()}, fixtures={len(fixtures)}")
+print(f"YAML version 2, scope=source.pkl, extensions include pkl and pcf, "
+      f"grammar sha256={hashlib.sha256(data).hexdigest()}, fixtures={len(fixtures)}")
 PY
 mkdir -p "$cache_dir"
 if [[ ! -f "$archive" ]]; then

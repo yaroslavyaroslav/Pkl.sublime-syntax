@@ -8,7 +8,7 @@ On **native Linux x86_64** run:
 bash /path/to/trusted/scripts/test-syntax.sh linux /path/to/candidate/Pkl.sublime-syntax
 ```
 
-The Linux gate needs Bash, Python 3.9 or later with PyYAML, curl, xz, tar and sha256sum. Debian provides PyYAML as `python3-yaml`. The first run fetches the official x86_64 build 4214 archive and verifies its pinned SHA-256. For an offline run, put the verified archive at `${XDG_CACHE_HOME:-$HOME/.cache}/pkl-syntax/headless-4214.tar.xz`. The gate checks the top-level YAML version, runs the vendor executable with its own default symbol preferences, and verifies the names of the fixtures it actually executed. The binary prints its fixture paths and reports failures. The wrapper also prints diagnostic totals. [Official Linux runner](https://github.com/SublimeText/syntax-test-action)
+The Linux gate needs Bash, Python 3.9 or later with PyYAML, curl, xz, tar and sha256sum. Debian provides PyYAML as `python3-yaml`. The first run fetches the official x86_64 build 4214 archive and verifies its pinned SHA-256. For an offline run, put the verified archive at `${XDG_CACHE_HOME:-$HOME/.cache}/pkl-syntax/headless-4214.tar.xz`. The gate requires the top-level YAML metadata to declare integer version 2, scope `source.pkl`, and file extensions including `pkl` and `pcf`. It runs the vendor executable with its default symbol preferences and verifies which fixtures ran. The binary prints its fixture paths and reports failures. The wrapper also prints diagnostic totals. [Official Linux runner](https://github.com/SublimeText/syntax-test-action)
 
 On **macOS with Sublime Text 4214 installed** run:
 

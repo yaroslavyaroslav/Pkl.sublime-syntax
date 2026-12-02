@@ -44,9 +44,9 @@ factory = new MixinFactory {}
 //            ^^^^^^^^^^^^ storage.type.pkl - entity.name.class - support.type.pkl
 class Artifact extends FileOutput {}
 //                     ^^^^^^^^^^ entity.other.inherited-class.pkl - entity.name.class - invalid.illegal.pkl
-// Keep the illegal construction distinguishable from a custom class.
-invalid = new Int {}
-//            ^^^ invalid.illegal.pkl
+// Resolving the constructor type and checking whether it can be instantiated require evaluation.
+intValue = new Int {}
+//             ^^^ (support.type | storage.type) - invalid - entity.name
 comparison = 1 < 2 && 2 > 1
 //             ^ keyword.operator.comparison - punctuation.definition.generic
 //                      ^ keyword.operator.comparison - punctuation.definition.generic

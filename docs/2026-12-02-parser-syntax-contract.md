@@ -29,7 +29,7 @@ The symbol fixture checks both buffer and project-index definitions on four genu
 | --- | --- | --- |
 | `import "pkl:math" as numbers` treats the alias as a cast type | D01, with T06 as the cast control | Scope the alias as a name and keep the cast type in type context. |
 | `class SomeAnnotation extends Annotation {}` marks `Annotation` illegal | D02 | Give the valid superclass the inherited-class role. |
-| `v = label == other` treats `label` as a property declaration | E01 | Recognize both expression operands and the comparison operator. |
+| `v = label == other` treats `label` as a property declaration | E01 | Give `v` the property-name leaf and both operands ordinary variable leaves. A `meta.property` region may enclose the expression. |
 | `function identity<T>(argument: T): T = argument` loses generic delimiters and type parameters | D04 | Scope type parameters and preserve the function's parameter, return and body roles. |
 | `values[identity(1 + 2)]` is read as an object entry | E04, with O02 as the object-entry control | Parse embedded call and arithmetic in subscript context and recover after the closing bracket. |
 | Five-hash raw strings lose delimiter and interpolation tracking | S06 and S07 | Recognize matching raw markers and shorter near misses. S07 extends the witness to eight-hash multiline strings. |
@@ -37,24 +37,25 @@ The symbol fixture checks both buffer and project-index definitions on four genu
 
 ## Changes to prior pilot assertions
 
-The three original pilot fixture files remain in the suite. The expressions fixture is byte-identical. Two pilot files have 14 selector-only corrections. Their inputs and assertion counts are preserved.
+The three original pilot fixture files remain in the suite with 104 assertions. The expressions fixture is byte-identical. The other two fixtures have 15 revised selectors. The constructor witness also renames its result property to `intValue`.
 
 | Pilot token | Former selector family | Required selector family |
 | --- | --- | --- |
 | `extends StringBuilder`, `extends Parent$`, `extends Bird` | `entity.name.class` | `entity.other.inherited-class - entity.name.class` |
 | `extends FileOutput` | `storage.type.class` | `entity.other.inherited-class - entity.name.class` |
 | `new StringBuilder`, `new String١`, `new MixinFactory` | `entity.name.class` | `storage.type - entity.name.class` |
+| `new Int {}` | `invalid.illegal` | `(support.type \| storage.type) - invalid - entity.name` |
 | `@Deprecated` name | `entity.name.type` | `variable.annotation - entity.name.type` |
 | `typealias` introducer | `keyword.declaration.class` | `keyword.declaration.type` |
 | `ByName<T>` binder, nested `T`, both uses of `Port` in the method signature and `Bird` in the generic type arguments | `entity.name.type` | `storage.type - entity.name.type` |
 
-The negative exclusions and specific body or generic scopes already asserted on those lines are retained. The original pilot passed its 104 assertions on this grammar before the role expectations were corrected.
+Pkl parses `new Int {}` as a construction expression with a declared type. At evaluation time the resolver checks the enclosing module before looking up `Int` in the base module. The fixture therefore requires a type-use scope and leaves constructability to the evaluator. The other constructor and superclass cases still check identifier boundaries and declaration scopes. The original pilot passed its 104 assertions on this grammar before the role expectations were corrected. [Pkl type resolution](https://github.com/apple/pkl/blob/98b6f96b697292a9aadfb7632e1892efa838a12b/pkl-core/src/main/java/org/pkl/core/ast/type/ResolveSimpleDeclaredTypeNode.java)
 
 ## Acceptance and reproduction
 
 Run the two [native runner commands](../scripts/README.md) against the same candidate grammar. The Linux command runs the fixture suite and the macOS command checks Regex Compatibility. The built-in Sublime commands below support inspection and reproduction.
 
-Expose the repository's `syntaxes/` as `Packages/Pkl`. In Sublime open `Pkl.sublime-syntax`, select **Tools → Build System → Syntax Tests** and run **Build**. The shebang fixture's first line is itself the tested shebang. Its header names the same grammar as the other fixtures. Check that all 18 fixtures run and that their 397 explicit assertion markers pass. The 15 contract fixtures contain 293 markers and the three pilot files contain 104. Exhaustive symbol checking also reports any unasserted symbols. [Syntax Tests build][tests]
+Expose the repository's `syntaxes/` as `Packages/Pkl`. In Sublime open `Pkl.sublime-syntax`, select **Tools → Build System → Syntax Tests** and run **Build**. The shebang fixture's first line is itself the tested shebang. Its header names the same grammar as the other fixtures. Check that all 18 fixtures run and that their 409 explicit assertion markers pass. The 15 contract fixtures contain 305 markers and the three pilot files contain 104. Exhaustive symbol checking also reports any unasserted symbols. [Syntax Tests build][tests]
 
 Run **Build With… → Regex Compatibility** on the same grammar. The existing grammar still reports two patterns using negative lookbehind, in the float and single-bar matching rules. The final grammar must load and compile successfully and report **zero incompatible regex patterns** with Sublime's native check. A green scope suite alone leaves this gate unfinished. Confirm this independent result on the actual grammar resource rather than inferring modern regex support from `version: 2` or another regex engine. [Sublime engine selection](https://forum.sublimetext.com/t/whats-sublimes-new-regex-engine/18944/3) · [Syntax version behavior](https://www.sublimetext.com/docs/syntax.html#compatibility)
 
@@ -62,7 +63,7 @@ The suite covers representative parser alternatives and their highlighter bounda
 
 ## Measured baseline
 
-The official standalone Sublime runner for Linux build 4214 executed all 18 fixtures from the first snapshot with no grammar compile or fixture format errors. It reported 115 scope mismatches and 18 symbol diagnostics. That run included one misaligned `as` marker and four unasserted buffer-definition roles on genuine declarations. Those test defects were corrected. The final snapshot also adds seven boundary and recovery assertions. The exact final snapshot still needs the requested native VPS run. Both the final parser check and static fixture review are complete.
+The official standalone Sublime runner for Linux build 4214 executed all 18 fixtures from the first snapshot with no grammar compile or fixture format errors. It reported 115 scope mismatches and 18 symbol diagnostics. Subsequent revisions corrected the `as` marker and buffer-definition assertions and extended coverage of scope boundaries, recovery and whitespace in calls and comparisons. The native Linux result for the current 409-marker suite is pending.
 
 ## Case manifest
 
@@ -78,7 +79,7 @@ Fixture names below have the prefix `syntax_test_pkl_contract_` and suffix `.pkl
 | L06 | `lexical` | Accept | `lexQuotedIdentifier`, `parseIdentifier` | Quoted identifier containing spaces, punctuation, and a keyword |
 | L07 | `lexical` | Accept | `lexSlash`, `lexBlockComment`, `parseDocComment` | Line, documentation and non-nesting block comments |
 | L08 | `lexical` | Accept | `nextDefault`, `parseArgumentList`, `next` | Separator and terminator boundaries |
-| L09 | `shebang` | Accept | `lexShebang`, `parseModule` | Initial shebang and recovery on the first property |
+| L09 | `shebang` | Accept | `lexShebang`, `parseModule` | Initial shebang prefix and interpreter text, then recovery on the first property |
 | S01 | `strings` | Accept | `lexEscape`, `lexUnicodeEscape`, `parseSingleLineStringLiteralExpr` | Ordinary string and supported short and Unicode escapes |
 | S02 | `strings` | Accept | `lexEscape`, `parseSingleLineStringLiteralExpr`, `parseExprRest` | Nested call and bracket inside an interpolation |
 | S03 | `strings` | Accept | `lexMultiString`, `parseMultiLineStringLiteralExpr`, `parseSingleLineStringLiteralExpr` | Triple quotes and nested strings inside an interpolation |
@@ -98,9 +99,9 @@ Fixture names below have the prefix `syntax_test_pkl_contract_` and suffix `.pkl
 | T04 | `types` | Accept | `parseTypeAtom` | Function type with nested function type and a zero-argument control |
 | T05 | `types` | Accept | `parseTypeAtom` | Dedicated unknown, nothing, module and this type atoms |
 | T06 | `types` | Accept | `parseExpr`, `parseType`, `parseQualifiedIdentifier` | Qualified cast and a type test with non-identifier left side |
-| E01 | `expressions` | Accept | `parseClassProperty`, `parseExpr` | Assignment versus equality, comparisons, and logical operators |
+| E01 | `expressions` | Accept | `parseClassProperty`, `parseExpr` | Property declaration, comparison operands, assignment, comparison and logical operators |
 | E02 | `expressions` | Accept | `parseExpr`, `parseExprAtom`, `parseExprRest` | Arithmetic, pipe, null propagation, and null assertion |
-| E03 | `expressions` | Accept | `tryParseTypeArgumentList`, `parseExpr`, `parseExprRest` | Unqualified and qualified generic calls versus comparison |
+| E03 | `expressions` | Accept | `tryParseTypeArgumentList`, `parseExpr`, `parseExprRest` | Generic calls and comparisons with and without spaces around the angle brackets. The call scope includes its argument and closing parenthesis and ends before the following operator. |
 | E04 | `expressions` | Accept | `parseExprRest`, `parseArgumentList` | Subscript parses an expression and exits before member access |
 | E05 | `expressions` | Accept | `parseFunctionLiteralOrParenthesized`, `parseFunctionLiteral` | Lambda parameter list versus parenthesized expression |
 | E06 | `expressions` | Accept | `parseExprAtom`, `parseParameter` | Conditional, let binding, throw and trace expressions |
