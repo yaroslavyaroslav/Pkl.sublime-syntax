@@ -1,0 +1,12 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// S06 Raw n=5 with n=4 near misses and exact close
+text = #####"near "#### still \####(off) real \#####(5)"#####
+//     ^^^^^^ punctuation.definition.string.begin
+//                      ^^^^^ string.quoted.double
+//                            ^^^^^^ string.quoted.double - punctuation.section.interpolation
+//                                            ^^^^^^^ punctuation.section.interpolation.begin
+//                                                   ^ meta.interpolation constant.numeric - string
+//                                                     ^^^^^^ punctuation.definition.string.end
+nextValue = true
+//          ^^^^ constant.language - string - meta.interpolation

@@ -1,0 +1,17 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// S07 Raw multiline n=8 with same-line interpolation and exact line close
+text = ########"""
+//     ^^^^^^^^^^^ punctuation.definition.string.begin
+  prefix \#######(off) \########(8) suffix
+  // <- string.quoted.triple
+//       ^^^^^^^^^ string.quoted.triple - punctuation.section.interpolation
+//                     ^^^^^^^^^^ punctuation.section.interpolation.begin
+//                               ^ meta.interpolation constant.numeric - string
+//                                ^ punctuation.section.interpolation.end
+//                                  ^^^^^^ string.quoted.triple - meta.interpolation
+  """########
+  // <- punctuation.definition.string.end
+// ^^^^^^^^^^ punctuation.definition.string.end
+nextValue = false
+//          ^^^^^ constant.language - string - meta.interpolation

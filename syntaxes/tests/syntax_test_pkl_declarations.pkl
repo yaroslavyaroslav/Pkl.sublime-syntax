@@ -1,0 +1,62 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+/// A port value.
+//  ^^^^^^ comment.line.documentation.pkl
+@Deprecated { message = "Use Port" }
+// <- punctuation.definition.annotation.pkl
+ // <- variable.annotation.pkl - entity.name.type
+//                      ^^^^^^^^^^ string.quoted.double - comment
+typealias Port = Int(isBetween(1, 65535))
+// <- keyword.declaration.type.pkl
+//        ^^^^ entity.name.type.pkl
+//               ^^^ support.type.pkl
+//                   ^^^^^^^^^ meta.type.constraint.pkl support.function.pkl
+//                                ^^^^^ constant.numeric.integer.decimal.pkl
+
+typealias ByName<T> = Map<String, List<T?>>
+//        ^^^^^^ entity.name.type.pkl
+//              ^ punctuation.definition.generic.begin.pkl
+//               ^ meta.generic.pkl storage.type.pkl - entity.name.type
+//                    ^^^ support.type.pkl
+//                                    ^ punctuation.definition.generic.begin.pkl - keyword.operator.comparison
+//                                     ^ storage.type.pkl - entity.name.type
+//                                      ^ keyword.operator.nullable.pkl
+//                                       ^^ punctuation.definition.generic.end.pkl - keyword.operator.comparison
+
+typealias Formatter = (String, Int) -> String
+//                     ^^^^^^ meta.type.function.parameters.pkl support.type.pkl
+//                           ^ punctuation.separator.pkl
+//                                  ^^ keyword.operator.pkl - meta.type.constraint.pkl
+//                                     ^^^^^^ support.type.pkl
+
+open class Bird {
+// <- storage.modifier.pkl
+//   ^^^^^ keyword.declaration.class.pkl
+//         ^^^^ entity.name.class.pkl
+//              ^ punctuation.section.class.begin.pkl
+  title: String
+//       ^^^^^^ meta.class.pkl support.type.pkl
+}
+// <- punctuation.section.class.end.pkl
+class Pigeon extends Bird {}
+//    ^^^^^^ entity.name.class.pkl
+//           ^^^^^^^ storage.modifier.pkl
+//                   ^^^^ entity.other.inherited-class.pkl - entity.name.class
+
+function identity(port: Port): Port = port
+//       ^^^^^^^^ entity.name.function.pkl
+//                ^^^^ meta.function.parameters.pkl variable.parameter.pkl
+//                      ^^^^ storage.type.pkl - entity.name.type - variable.parameter.pkl
+//                             ^^^^ storage.type.pkl - entity.name.type
+//                                  ^ keyword.operator.assignment
+//                                    ^^^^ meta.function.body.pkl - variable.parameter.pkl
+selected = identity(80)
+// <- meta.property.pkl - meta.function.body.pkl
+//                  ^^ constant.numeric.integer.decimal.pkl
+
+labels = new Mapping<String, Bird> {}
+//       ^^^ keyword.pkl
+//           ^^^^^^^ support.type.pkl
+//                  ^ punctuation.definition.generic.begin.pkl - keyword.operator.comparison
+//                   ^^^^^^ support.type.pkl
+//                           ^^^^ storage.type.pkl - entity.name.type

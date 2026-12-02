@@ -1,0 +1,54 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+helpers = List(1, 2).map((number: Int) -> number + 1)
+//        ^^^^ support.function.pkl
+//                   ^^^ support.function.pkl
+//                        ^^^^^^ variable.parameter.pkl
+//                                ^^^ support.type.pkl - variable.parameter.pkl
+//                                     ^^ keyword.operator
+//                                        ^^^^^^ - variable.parameter.pkl
+//                                               ^ keyword.operator.arithmetic
+
+isNumber = (3 + 4) is Int
+//            ^ keyword.operator.arithmetic
+//                 ^^ keyword.pkl
+//                    ^^^ support.type.pkl
+limit = 5 as Int
+//        ^^ keyword.other.pkl
+//           ^^^ support.type.pkl
+fraction = .25
+//         ^^^ constant.numeric.float.pkl
+delay = 0x20.ms
+//      ^^^^ constant.numeric.integer.hex.pkl
+//           ^^ support.type.duration.pkl
+threshold = 1.5.mib
+//              ^^^ support.type.data_size.pkl
+pipe = 7 |> (x) -> x
+//       ^^ keyword.operator.pkl - keyword.operator.comparison
+
+customRaw = #"literal \(text) actual \#(1 + 2)"#
+//          ^^ punctuation.definition.string.begin
+//                    ^^ string.quoted.double - meta.interpolation.pkl - constant.character.escape
+//                                   ^^^ punctuation.section.interpolation.begin.pkl
+//                                      ^ meta.interpolation.pkl constant.numeric.integer.decimal.pkl - string
+//                                        ^ meta.interpolation.pkl keyword.operator.arithmetic
+//                                           ^ punctuation.section.interpolation.end.pkl
+//                                            ^^ punctuation.definition.string.end
+plain = "text \n \u{41}"
+//            ^^ constant.character.escape.pkl
+//                ^^^^^ constant.character.escape.unicode.pkl
+message = """
+//        ^^^ punctuation.definition.string.begin
+  multiline // text
+//             ^^^^ string.quoted.triple - comment
+  """
+  // <- punctuation.definition.string.end
+afterString = true
+//            ^^^^ constant.language.boolean.pkl - string - meta.interpolation.pkl
+
+/* function f(x: Int) */
+// <- punctuation.definition.comment.begin.pkl
+// ^^^^^^^^^^^^^^^^^^ comment.block.pkl - entity.name.function.pkl - support.type.pkl
+//                    ^^ punctuation.definition.comment.end.pkl
+afterComment = false
+//             ^^^^^ constant.language.boolean.pkl - comment

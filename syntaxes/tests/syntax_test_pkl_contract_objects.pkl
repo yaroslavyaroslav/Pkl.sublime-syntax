@@ -1,0 +1,57 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// O01 Typed and inferred new and parenthesized expression amendment
+instance = new library.Bird { owner = "test" }
+//         ^^^ keyword
+//                     ^^^^ storage.type - entity.name.class
+//                            ^^^^^ variable.other.member
+inferred = new { size = 5 }
+//         ^^^ keyword
+//               ^^^^ variable.other.member
+updated = (instance) { owner = "next" }
+//                     ^^^^^ variable.other.member
+
+// O02 Object entries with expression key and entry-body amendment
+entries = new {
+  [identity(1 + 2)] = true
+  // <- punctuation.section.brackets.begin
+// ^^^^^^^^ meta.entry meta.function-call variable.function - entity.name.function
+//            ^ meta.entry keyword.operator.arithmetic
+//                    ^^^^ constant.language - meta.key
+  ["group"] { visible = true }
+// ^^^^^^^ meta.entry string.quoted.double
+//            ^^^^^^^ variable.other.member - meta.key
+}
+
+// O03 Predicate, for and when generators and nullable spread
+generated = new {
+  [[this.enabled]] = true
+  // <- punctuation.section.group.begin
+//  ^^^^ meta.member-predicate variable.language
+//              ^^ punctuation.section.group.end
+//                   ^^^^ constant.language - meta.member-predicate
+  for (key, item in data) { [key] = item }
+  // <- keyword.control.loop
+//     ^^^ variable.parameter
+//          ^^^^ variable.parameter
+//               ^^ storage.modifier
+//                                  ^^^^ variable.other - variable.parameter
+  when (flag) { ...first } else { ...?second }
+  // <- keyword.control
+//              ^^^ keyword.operator
+//                         ^^^^ keyword.control
+//                                ^^^^ keyword.operator
+}
+
+// O04 Object element and parameter versus typed object property
+listing = new { 1; 2 }
+//              ^ constant.numeric.integer
+//                 ^ constant.numeric.integer
+withParam = new { value: Int -> result = value }
+//                ^^^^^ variable.parameter - variable.other.member
+//                       ^^^ support.type
+//                           ^^ keyword.operator
+//                              ^^^^^^ variable.other.member
+typedProperty = new { value: Int = 1 }
+//                    ^^^^^ variable.other.member - variable.parameter
+//                           ^^^ support.type

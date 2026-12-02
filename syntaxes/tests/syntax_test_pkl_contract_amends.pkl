@@ -1,0 +1,8 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// D06 Standalone amends directive and following property
+amends "base.pkl"
+// <- storage.modifier
+//     ^^^^^^^^^^ string.quoted.double
+child = true
+//      ^^^^ constant.language - string

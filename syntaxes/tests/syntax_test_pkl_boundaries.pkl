@@ -1,0 +1,52 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+import "pkl:math" as numbers
+// <- keyword.import.pkl
+//     ^^^^^^^^^^ string.quoted.double
+resource = read?("env:MAYBE_PRESENT")
+//         ^^^^^ keyword.import.pkl
+allFiles = read*("file:*.txt")
+//         ^^^^^ keyword.import.pkl
+modules = import*("file:*.pkl")
+//        ^^^^^^^ keyword.import.pkl
+reader = 1
+// <- meta.property.pkl - keyword.import.pkl
+important = reader
+// <- meta.property.pkl - keyword.import.pkl
+//          ^^^^^^ meta.name.pkl - keyword.import.pkl
+read$tail = read́x
+// <- meta.property.pkl - keyword
+//          ^^^^^^ meta.name.pkl - keyword
+read́x = 1
+// <- meta.property.pkl - keyword
+import$ = 2
+// <- meta.property.pkl - keyword
+flags = true && false || !false
+//      ^^^^ constant.language.boolean.pkl
+//           ^^ keyword.operator.logical - keyword.operator.bitwise
+//                    ^^ keyword.operator.logical - keyword.operator.bitwise
+//                       ^ keyword.operator.logical
+open class StringBuilder {}
+class Derived extends StringBuilder {}
+//                    ^^^^^^^^^^^^^ entity.other.inherited-class.pkl - entity.name.class - invalid.illegal.pkl
+builder = new StringBuilder {}
+//            ^^^^^^^^^^^^^ storage.type.pkl - entity.name.class - invalid.illegal.pkl
+class String١ {}
+//    ^^^^^^^ entity.name.class.pkl
+unicode = new String١ {}
+//            ^^^^^^^ storage.type.pkl - entity.name.class - invalid.illegal.pkl
+open class Parent$ {}
+//         ^^^^^^^ entity.name.class.pkl
+class Child extends Parent$ {}
+//                  ^^^^^^^ entity.other.inherited-class.pkl - entity.name.class
+class MixinFactory {}
+factory = new MixinFactory {}
+//            ^^^^^^^^^^^^ storage.type.pkl - entity.name.class - support.type.pkl
+class Artifact extends FileOutput {}
+//                     ^^^^^^^^^^ entity.other.inherited-class.pkl - entity.name.class - invalid.illegal.pkl
+// Keep the illegal construction distinguishable from a custom class.
+invalid = new Int {}
+//            ^^^ invalid.illegal.pkl
+comparison = 1 < 2 && 2 > 1
+//             ^ keyword.operator.comparison - punctuation.definition.generic
+//                      ^ keyword.operator.comparison - punctuation.definition.generic

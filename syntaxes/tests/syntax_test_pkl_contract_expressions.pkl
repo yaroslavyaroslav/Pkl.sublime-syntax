@@ -1,0 +1,102 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// E01 Assignment versus equality, comparisons, and logical operators
+v = label == other
+//  ^^^^^ variable.other - meta.property
+//        ^^ keyword.operator.comparison - keyword.operator.assignment
+//           ^^^^^ variable.other - meta.property
+flags = label <= other && label != other || !false
+//            ^^ keyword.operator.comparison
+//                     ^^ keyword.operator.logical
+//                              ^^ keyword.operator.comparison
+//                                       ^^ keyword.operator.logical
+//                                          ^ keyword.operator.logical
+
+// E02 Arithmetic, pipe, null propagation, and null assertion
+arithmetic = -2 ** 3 + 5 ~/ 2 % 3
+//           ^ keyword.operator.arithmetic
+//              ^^ keyword.operator.arithmetic
+//                   ^ keyword.operator.arithmetic
+//                       ^^ keyword.operator.arithmetic
+//                            ^ keyword.operator.arithmetic
+pipeline = (value?.label ?? fallback)!! |> transform
+//               ^^ keyword.operator
+//                       ^^ keyword.operator
+//                                   ^^ keyword.operator
+//                                      ^^ keyword.operator - punctuation.separator.sequence
+
+// E03 Unqualified and qualified generic calls versus comparison
+call = transform<List<Int>>(input,)
+//     ^^^^^^^^^ meta.function-call variable.function - entity.name.function
+//              ^ punctuation.definition.generic.begin - keyword.operator.comparison
+//                       ^^ punctuation.definition.generic.end - keyword.operator.comparison
+//                               ^ punctuation.separator
+qualified = receiver?.invoke<Int>(input)
+//                  ^^ keyword.operator
+//                    ^^^^^^ meta.function-call variable.function - entity.name.function
+//                          ^ punctuation.definition.generic.begin
+comparison = left < right + 5 > (input)
+//                ^ keyword.operator.comparison - punctuation.definition.generic
+//                            ^ keyword.operator.comparison - punctuation.definition.generic
+//                        ^ keyword.operator.arithmetic
+
+// E04 Subscript parses an expression and exits before member access
+indexed = values[identity(1 + 2)].name
+//              ^ punctuation.section.brackets.begin
+//               ^^^^^^^^ meta.function-call variable.function - meta.key - meta.entry
+//                          ^ keyword.operator.arithmetic - meta.key
+//                              ^ punctuation.section.brackets.end
+//                               ^ punctuation.accessor - meta.entry
+//                                ^^^^ variable.other.member - meta.entry
+
+// E05 Lambda parameter list versus parenthesized expression
+lambda = (number: Int, _) -> number + 1
+//        ^^^^^^ variable.parameter
+//                ^^^ support.type - variable.parameter
+//                     ^ variable.parameter
+//                        ^^ keyword.operator - keyword.operator.assignment
+//                           ^^^^^^ variable.other - variable.parameter
+//                                  ^ keyword.operator.arithmetic
+grouped = (number + 1)
+//         ^^^^^^ variable.other - variable.parameter
+//                ^ keyword.operator.arithmetic
+
+// E06 Conditional, let binding, throw and trace expressions
+chosen = if (flag) let (x: Int = value) trace(x) else throw("failure")
+//       ^^ keyword.control
+//                 ^^^ keyword
+//                      ^ variable.parameter - entity.name
+//                         ^^^ support.type
+//                                      ^^^^^ keyword
+//                                               ^^^^ keyword.control
+//                                                    ^^^^^ keyword
+//                                                          ^^^^^^^^^ string.quoted.double
+
+// E07 Import and read expression variants
+imported = import("pkl:math")
+//         ^^^^^^ keyword
+//                ^^^^^^^^^^ string.quoted.double
+importedMany = import*("items/*.pkl")
+//             ^^^^^^^ keyword
+contents = read("env:NAME")
+//         ^^^^ keyword
+maybeContents = read?("env:NAME")
+//              ^^^^^ keyword
+manyContents = read*("items/*.pkl")
+//             ^^^^^ keyword
+
+// E08 Implicit receiver and super subscript versus ordinary member
+class Child extends Parent {
+//                  ^^^^^^ entity.other.inherited-class - entity.name.class
+  lhs = this.member
+//      ^^^^ variable.language
+//           ^^^^^^ variable.other.member
+  rhs = super["name"]
+//      ^^^^^ variable.language
+//            ^^^^^^ string.quoted.double - meta.entry
+  outerValue = outer.field
+//             ^^^^^ variable.language
+//                   ^^^^^ variable.other.member
+  rootValue = module.field
+//            ^^^^^^ variable.language
+}

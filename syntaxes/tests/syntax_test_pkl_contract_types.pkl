@@ -1,0 +1,57 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// T01 Typealias parameter, nested user generics, and nullable suffix
+typealias Wrapped<T> = library.Box<List<T?>>
+//        ^^^^^^^ entity.name.type
+//               ^ punctuation.definition.generic.begin
+//                ^ meta.generic storage.type - entity.name.type
+//                             ^^^ storage.type - entity.name.type - entity.name.class
+//                                 ^^^^ meta.generic support.type
+//                                      ^ meta.generic storage.type - entity.name.type
+//                                       ^ keyword.operator.nullable
+//                                        ^^ punctuation.definition.generic.end - keyword.operator.comparison
+
+// T02 Union string literals and preferred member
+typealias Mode = *"safe" | "fast"
+//        ^^^^ entity.name.type
+//               ^ keyword.operator - keyword.operator.arithmetic
+//                ^^^^^^ meta.type.string-literal string.quoted.double
+//                       ^ punctuation.separator.sequence - keyword.operator.bitwise
+//                         ^^^^^^ meta.type.string-literal string.quoted.double
+
+// T03 Parenthesized nullable type and a type constraint with a nested call
+typealias Wrapped = (String | Int)?
+//                   ^^^^^^ support.type - meta.type.constraint
+//                          ^ punctuation.separator.sequence
+//                                ^ keyword.operator.nullable
+typealias Port = Int(isBetween(1, 65535))
+//                   ^^^^^^^^^ meta.type.constraint support.function
+//                                ^^^^^ constant.numeric.integer
+
+// T04 Function type with nested function type and a zero-argument control
+typealias Transform = (Int, (Int) -> String) -> String
+//                     ^^^ meta.type.function.parameters support.type
+//                           ^^^ meta.type.function.parameters support.type - meta.type.constraint
+//                                ^^ keyword.operator - meta.type.constraint
+//                                           ^^ keyword.operator - meta.type.constraint
+typealias Callback = () -> Int
+//                      ^^ keyword.operator - meta.type.constraint
+//                         ^^^ support.type
+
+// T05 Dedicated unknown, nothing, module and this type atoms
+typealias AnyValue = unknown
+//                   ^^^^^^^ storage.type
+typealias Bottom = nothing
+//                 ^^^^^^^ storage.type
+typealias ModuleType = module
+//                     ^^^^^^ storage.type
+typealias Current = this
+//                  ^^^^ storage.type - variable.language
+
+// T06 Qualified cast and a type test with non-identifier left side
+cast = value as library.Shape
+//           ^^ keyword
+//                      ^^^^^ storage.type - entity.name.type
+tested = (value + 1) is Int
+//                   ^^ keyword
+//                      ^^^ support.type

@@ -1,0 +1,8 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// R03 Stray bracket is localized before a new property
+]
+// <- invalid.illegal
+good = 4
+// <- variable.other.member - invalid - meta.entry
+//     ^ constant.numeric.integer - invalid - meta.entry

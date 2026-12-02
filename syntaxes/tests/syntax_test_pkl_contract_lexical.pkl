@@ -1,0 +1,73 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// L01 Decimal digits, grouping, and unary negation
+decimal = 1_024
+//        ^^^^^ constant.numeric.integer
+negated = -42
+//        ^ keyword.operator.arithmetic - constant.numeric
+//         ^^ constant.numeric.integer
+
+// L02 Hexadecimal, binary, and octal branches
+hexadecimal = 0x1A_FF
+//            ^^^^^^^ constant.numeric.integer
+binary = 0b1010_0011
+//       ^^^^^^^^^^^ constant.numeric.integer
+octal = 0o7_55
+//      ^^^^^^ constant.numeric.integer
+
+// L03 Leading dot, fractional exponent, and exponent-only floats
+fraction = .25
+//         ^^^ constant.numeric.float
+scientific = 12.5e-2
+//           ^^^^^^^ constant.numeric.float
+scaled = 1E+6
+//       ^^^^ constant.numeric.float
+duration = 25.ms
+//         ^^ constant.numeric.integer - constant.numeric.float
+//            ^^ support.type.duration - constant.numeric
+
+// L04 Boolean and null tokens are distinct from identifier prefixes
+flags = List(true, false, null, trueish, nullValue)
+//           ^^^^ constant.language
+//                 ^^^^^ constant.language
+//                        ^^^^ constant.language
+//                              ^^^^^^^ variable.other - constant.language
+//                                       ^^^^^^^^^ variable.other - constant.language
+
+// L05 Identifier boundaries with Unicode combining and decimal characters
+read$tail = read́x
+// <- variable.other.member - keyword
+//  ^^^^^ variable.other.member - keyword
+//          ^^^^^^ variable.other - keyword
+size١ = 2
+// <- variable.other.member - constant.numeric
+//  ^ variable.other.member - constant.numeric
+stem = import$
+//     ^^^^^^^ variable.other - keyword
+
+// L06 Quoted identifier containing spaces, punctuation, and a keyword
+`not a-keyword` = 1
+ // <- variable.other.member - keyword
+repeated = `not a-keyword`
+//          ^^^^^^^^^^^^^ variable.other - keyword
+`class` = 2
+ // <- variable.other.member - keyword.declaration
+
+// L07 Line, documentation and non-nesting block comments
+/// Module member documentation
+//                ^^^^^^^^^^^^^ comment.line.documentation
+documented = true
+// "not a string", 0x2
+//  ^^^^^^^^^^^^ comment.line - string
+//                 ^^^ comment.line - constant.numeric
+/* outer /* inner */ afterComment = true
+//          ^^^^^ comment.block
+//                ^^ punctuation.definition.comment.end
+//                                  ^^^^ constant.language - comment
+
+// L08 Separator and terminator boundaries
+items = List(1, 2,); nextValue = 3
+//            ^ punctuation.separator
+//               ^ punctuation.separator
+//                 ^ punctuation.terminator
+//                               ^ constant.numeric.integer

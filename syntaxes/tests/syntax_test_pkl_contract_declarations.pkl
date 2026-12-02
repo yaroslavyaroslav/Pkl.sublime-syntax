@@ -1,0 +1,67 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// D01 Qualified module declaration and import alias
+module example.scope extends "base.pkl"
+// <- keyword
+//     ^^^^^^^ entity.name.namespace
+//             ^^^^^ entity.name.namespace
+//                   ^^^^^^^ storage.modifier
+//                           ^^^^^^^^^^ string.quoted.double
+import "pkl:math" as numbers
+// <- keyword
+//                ^^ keyword
+//                   ^^^^^^^ variable.other - entity.name.type - entity.name.class
+import* "extras/*.pkl" as extras
+// <- keyword
+//                        ^^^^^^ variable.other - entity.name.type
+
+// D02 Annotation access, body, and class extending Annotation
+@example.Flag { setting = true }
+// <- punctuation.definition.annotation
+//       ^^^^ variable.annotation - entity.name.type
+//                        ^^^^ constant.language
+class SomeAnnotation extends Annotation {}
+//    ^^^^^^^^^^^^^^ entity.name.class
+//                   ^^^^^^^ storage.modifier
+//                           ^^^^^^^^^^ entity.other.inherited-class - invalid.illegal - entity.name
+
+// D03 Class type parameters with variance, declared properties, and body exit
+open class Box<out T> {
+// <- storage.modifier
+//         ^^^ entity.name.class
+//            ^ punctuation.definition.generic.begin
+//             ^^^ storage.modifier
+//                 ^ meta.generic storage.type - entity.name.type
+//                  ^ punctuation.definition.generic.end
+  hidden value: T
+  // <- storage.modifier
+//       ^^^^^ meta.class variable.other.member
+//              ^ storage.type - entity.name.type
+}
+// <- punctuation.section.class.end
+outside = true
+//        ^^^^ constant.language - meta.class
+
+// D04 Class method parameters and generic method declaration
+class Example {
+  function identity<T>(argument: T): T = argument
+  // <- keyword.declaration.function
+//         ^^^^^^^^ entity.name.function
+//                 ^ punctuation.definition.generic.begin - keyword.operator.comparison
+//                  ^ meta.generic storage.type - entity.name.type
+//                   ^ punctuation.definition.generic.end
+//                     ^^^^^^^^ meta.function.parameters variable.parameter
+//                               ^ storage.type - entity.name.type - variable.parameter
+//                                   ^ meta.function.return-type storage.type - entity.name.type
+//                                       ^^^^^^^^ variable.other - variable.parameter - entity.name.function
+}
+
+// D05 Class property amendment body and consecutive declarations
+service {
+// <- variable.other.member
+  enabled = true
+  // <- variable.other.member
+//          ^^^^ constant.language
+}
+next = false
+//     ^^^^^ constant.language - meta.class - meta.block

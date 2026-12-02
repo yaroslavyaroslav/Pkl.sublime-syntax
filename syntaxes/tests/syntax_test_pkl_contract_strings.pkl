@@ -1,0 +1,54 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// S01 Ordinary string and supported short and Unicode escapes
+text = "tab\tquote\"slash\\unicode\u{1F600}"
+//     ^ punctuation.definition.string.begin
+//         ^^ constant.character.escape
+//                ^^ constant.character.escape
+//                       ^^ constant.character.escape
+//                                ^^^^^^^^^ constant.character.escape
+//                                         ^ punctuation.definition.string.end
+
+// S02 Nested call and bracket inside an interpolation
+text = "before \(List(1, 2)[0] + 3) after"
+//             ^^ punctuation.section.interpolation.begin
+//               ^^^^ meta.interpolation support.function - string
+//                          ^ meta.interpolation constant.numeric - string
+//                             ^ meta.interpolation keyword.operator.arithmetic - string
+//                                ^ punctuation.section.interpolation.end
+//                                  ^^^^^ string.quoted.double - meta.interpolation
+
+// S03 Triple quotes and nested strings inside an interpolation
+text = """
+//     ^^^ punctuation.definition.string.begin
+  before \("inner \t") after
+  // <- string.quoted.triple
+//       ^^ punctuation.section.interpolation.begin
+//          ^^^^^ meta.interpolation string.quoted.double
+//                ^^ meta.interpolation constant.character.escape
+//                     ^^^^^ string.quoted.triple - meta.interpolation
+  """
+  // <- punctuation.definition.string.end
+nextValue = true
+//          ^^^^ constant.language - string - meta.interpolation
+
+// S04 Raw n=1, closer with too few hashes, and inactive escape and interpolation
+text = #"quote" bare \n \(literal) \#n \#(2)"#
+//     ^^ punctuation.definition.string.begin
+//              ^^^^ string.quoted.double
+//                   ^^ string.quoted.double - constant.character.escape
+//                      ^^ string.quoted.double - meta.interpolation - punctuation.section.interpolation
+//                                 ^^^ constant.character.escape
+//                                     ^^^ punctuation.section.interpolation.begin
+//                                        ^ meta.interpolation constant.numeric - string
+//                                          ^^ punctuation.definition.string.end
+
+// S05 Raw n=2 and n=4 controls
+two = ##"\#(literal) \##(2)"##
+//       ^^^ string.quoted.double - punctuation.section.interpolation
+//                   ^^^^ punctuation.section.interpolation.begin
+//                         ^^^ punctuation.definition.string.end
+four = ####"raw \####(4)"####
+//     ^^^^^ punctuation.definition.string.begin
+//              ^^^^^^ punctuation.section.interpolation.begin
+//                      ^^^^^ punctuation.definition.string.end

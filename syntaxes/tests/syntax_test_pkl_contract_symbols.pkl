@@ -1,0 +1,30 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// Y01 Exhaustive definitions and references on same spelling
+open class Bird {}
+//         ^^^^ entity.name.class
+//         @@@@ local-definition
+//         @@@@ global-definition
+class Carrier extends Bird {}
+//    @@@@@@@ local-definition
+//    @@@@@@@ global-definition
+//                    ^^^^ entity.other.inherited-class - entity.name.class
+//                    @@@@ reference
+typealias Species = Bird
+//        @@@@@@@ local-definition
+//        @@@@@@@ global-definition
+//                  ^^^^ storage.type - entity.name.class - entity.name.type
+//                  @@@@ none
+function identify(bird: Species): Bird = bird
+//       @@@@@@@@ local-definition
+//       @@@@@@@@ global-definition
+//                      ^^^^^^^ storage.type - entity.name.type
+//                      @@@@@@@ none
+//                                ^^^^ storage.type - entity.name.class - entity.name.type
+//                                @@@@ none
+identified: Species = identify(new Bird {})
+//          @@@@@@@ none
+//                    ^^^^^^^^ meta.function-call variable.function - entity.name.function
+//                    @@@@@@@@ reference
+//                                 ^^^^ storage.type - entity.name.class
+//                                 @@@@ none

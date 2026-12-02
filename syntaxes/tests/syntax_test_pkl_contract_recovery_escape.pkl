@@ -1,0 +1,7 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// R02 Invalid escape is bounded and the string closes normally
+broken = "bad \q"; good = true
+//            ^^ invalid.illegal
+//              ^ punctuation.definition.string.end
+//                        ^^^^ constant.language - string

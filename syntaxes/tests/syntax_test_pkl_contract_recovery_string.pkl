@@ -1,0 +1,8 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// R01 Unclosed single-line string ends before a following property
+broken = "unterminated
+//        ^^^^^^^^^^^^ string.quoted.double
+good = true
+// <- variable.other.member - string
+//     ^^^^ constant.language - string - meta.interpolation

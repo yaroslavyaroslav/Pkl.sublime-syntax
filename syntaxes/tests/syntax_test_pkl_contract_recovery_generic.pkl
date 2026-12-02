@@ -1,0 +1,8 @@
+// SYNTAX TEST "Packages/Pkl/Pkl.sublime-syntax"
+
+// R04 Incomplete generic call stays outside later declaration
+broken = make<List<Int,
+//       ^^^^ - entity.name.function
+following = true
+// <- variable.other.member - meta.generic - meta.function-call
+//          ^^^^ constant.language - meta.generic - meta.function-call
